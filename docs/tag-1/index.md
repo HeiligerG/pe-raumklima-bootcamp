@@ -8,8 +8,8 @@ Am Ende des Tages hast du:
       auf deinem Laptop
 - [ ] Die **SuvaSense-Firmware** auf deinem ESP32-Board
       geflasht
-- [ ] Eine **funktionierende Linux-VM** auf dem Proxmox-Host,
-      per SSH erreichbar
+- [ ] Eine **Debian-Box** (VM oder Laptop) mit Docker,
+      per SSH oder direktem Terminal erreichbar
 
 Du hast das **Werkzeug-Set**, mit dem du in den nächsten Tagen
 Broker, Backend und Datenbank betreiben wirst.
@@ -22,9 +22,9 @@ Broker, Backend und Datenbank betreiben wirst.
 | 08:45–09:00 | :material-target: Projektidee | Was wir in der Woche zusammen bauen |
 | 09:00–10:00 | :material-book-open-outline: Input: ESP32 | Was ist der ESP32, wie funktioniert unsere Firmware |
 | 10:00–10:15 | :material-coffee: Pause | |
-| 10:15–12:00 | :material-hammer-wrench: Hands-on: Proxmox | Server-Zugang, erste VM einrichten |
+| 10:15–12:00 | :material-hammer-wrench: Hands-on: Debian | Debian-Box vorbereiten, Docker installieren |
 | 12:00–13:00 | :material-food: Mittag | |
-| 13:00–15:00 | :material-hammer-wrench: Hands-on: Proxmox (Forts.) | SSH-Zugang, Docker installieren, Snapshot |
+| 13:00–15:00 | :material-hammer_wrench: Hands-on: Debian (Forts.) | Statische IP, Verifikation, Snapshot |
 | 15:00–15:15 | :material-coffee: Pause | |
 | 15:15–16:00 | :material-clipboard-check-outline: Tagesabschluss | Was läuft, was nicht, Fragen |
 
@@ -63,8 +63,9 @@ Broker, Backend und Datenbank betreiben wirst.
 ## :material-arrow-right: Weiter
 
 - [Theorie: ESP32](theorie-esp32.md) – Was ist der ESP32?
-- [Theorie: Proxmox](theorie-proxmox.md) – Was ist Proxmox VE?
-- [Hands-on: Proxmox-VM einrichten](hands-on-proxmox.md) – Schritt-für-Schritt
+- [Theorie: Proxmox (Kontext)](theorie-proxmox.md) – Was ist Proxmox? (Kontext, nicht aktiver Pfad)
+- [Hands-on: Debian vorbereiten](hands-on-debian.md) – Schritt-für-Schritt
+- [Hands-on: Proxmox (Kontext)](hands-on-proxmox.md) – nur als Kontext
 - [Checkpoint Tag 1](checkpoint.md) – Tagesabschluss
 
 !!! tip "Lern-Show: Theorie zuerst"
