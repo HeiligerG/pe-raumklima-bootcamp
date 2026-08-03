@@ -91,6 +91,10 @@ nav:
       - projekt/ueberblick.md
   - "Tag 1 – 06.08":
       - tag-1/index.md
+      - "Theorie: ESP32": tag-1/theorie-esp32.md
+      - "Theorie: Proxmox VE": tag-1/theorie-proxmox.md
+      - "Hands-on: Proxmox-VM einrichten": tag-1/hands-on-proxmox.md
+      - "Checkpoint": tag-1/checkpoint.md
   - "Tag 2 – 07.08":
       - tag-2/index.md
   - "Tag 3 – 10.08":
