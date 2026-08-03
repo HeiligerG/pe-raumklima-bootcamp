@@ -118,6 +118,11 @@ nav:
       - "Checkpoint": tag-3/checkpoint.md
   - "Tag 4 – 11.08":
       - tag-4/index.md
+      - "Theorie: Stresstest": tag-4/theorie-stresstest.md
+      - "Hands-on: Stresstest": tag-4/hands-on-stresstest.md
+      - "Hands-on: Demo-Skript": tag-4/hands-on-demo-skript.md
+      - "Gemeinsame Demo-Show": tag-4/gemeinsame-demo.md
+      - "Checkpoint": tag-4/checkpoint.md
   - "Tag 5 – 12.08":
       - tag-5/index.md
   - "Für Trainer":
