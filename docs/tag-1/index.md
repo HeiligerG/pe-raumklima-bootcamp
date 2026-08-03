@@ -24,7 +24,7 @@ Broker, Backend und Datenbank betreiben wirst.
 | 10:00–10:15 | :material-coffee: Pause | |
 | 10:15–12:00 | :material-hammer-wrench: Hands-on: Debian | Debian-Box vorbereiten, Docker installieren |
 | 12:00–13:00 | :material-food: Mittag | |
-| 13:00–15:00 | :material-hammer_wrench: Hands-on: Debian (Forts.) | Statische IP, Verifikation, Snapshot |
+| 13:00–15:00 | :material-hammer-wrench: Hands-on: Debian (Forts.) | Statische IP, Verifikation, Snapshot |
 | 15:00–15:15 | :material-coffee: Pause | |
 | 15:15–16:00 | :material-clipboard-check-outline: Tagesabschluss | Was läuft, was nicht, Fragen |
 
