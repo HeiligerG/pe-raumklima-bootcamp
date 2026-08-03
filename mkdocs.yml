@@ -1,0 +1,105 @@
+site_name: PE Raumklima Bootcamp
+site_description: Geführter Lernleitfaden für das IT-Bootcamp – Plattformentwickler für die Raumklima-Sensorplattform
+site_author: PE Bootcamp Team
+repo_url: https://github.com/HeiligerG/pe-raumklima-bootcamp
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: de
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Dark Mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Light Mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.tooltips
+    - toc.follow
+    - toc.integrate
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/HeiligerG/pe-raumklima-bootcamp
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - attr_list
+  - md_in_html
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+
+plugins:
+  - search:
+      lang: de
+
+nav:
+  - Start:
+      - start/index.md
+      - "Willkommen": start/willkommen.md
+      - "Arbeitsweise": start/arbeitsweise.md
+      - "Setup & Tools": start/setup.md
+      - "Git Basics": start/git-basics.md
+  - Projekt:
+      - projekt/ueberblick.md
+  - "Tag 1 – 06.08":
+      - tag-1/index.md
+  - "Tag 2 – 07.08":
+      - tag-2/index.md
+  - "Tag 3 – 10.08":
+      - tag-3/index.md
+  - "Tag 4 – 11.08":
+      - tag-4/index.md
+  - "Tag 5 – 12.08":
+      - tag-5/index.md
+  - "Für Trainer":
+      - trainer/hinweise.md
+      - "Tagesplanung": trainer/tagesplanung.md
+      - "Risiken & Fallbacks": trainer/risiken-und-fallbacks.md
