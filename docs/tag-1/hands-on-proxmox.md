@@ -1,6 +1,15 @@
-# Hands-on: Proxmox-VM einrichten
+# Hands-on: Proxmox-VM einrichten (Kontext)
 
-## :material-target: Ziel
+!!! info "Kontext-Seite, nicht Teil des aktiven Bootcamp-Pfads"
+    **Im Bootcamp nutzen wir Debian direkt** (siehe
+    [Hands-on: Debian vorbereiten](hands-on-debian.md)). Diese
+    Seite zeigt, wie es mit Proxmox aussehen würde – als
+    Kontext und für alle, die Proxmox kennenlernen wollen.
+
+    Für die echte Bootcamp-Arbeit: lies die
+    **[Hands-on: Debian vorbereiten](hands-on-debian.md)**.
+
+## :material-target: Ziel (Kontext)
 
 Du hast am Ende dieses Hands-on eine **funktionsfähige Linux-VM**
 auf dem Proxmox-Host, auf die du dich per SSH einloggen kannst
