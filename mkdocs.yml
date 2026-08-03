@@ -89,6 +89,9 @@ nav:
       - "Git Basics": start/git-basics.md
   - Projekt:
       - projekt/ueberblick.md
+      - "Architektur": projekt/architektur.md
+      - "Sensoren": projekt/sensoren.md
+      - "MQTT-Ingest-Vertrag": projekt/mqtt-vertrag.md
   - "Tag 1 – 06.08":
       - tag-1/index.md
       - "Theorie: ESP32": tag-1/theorie-esp32.md
@@ -97,6 +100,13 @@ nav:
       - "Checkpoint": tag-1/checkpoint.md
   - "Tag 2 – 07.08":
       - tag-2/index.md
+      - "Theorie: Sensoren": tag-2/theorie-sensoren.md
+      - "Theorie: MQTT": tag-2/theorie-mqtt.md
+      - "Theorie: Netzwerk": tag-2/theorie-netzwerk.md
+      - "Hands-on: Netzwerk vorbereiten": tag-2/hands-on-netzwerk.md
+      - "Hands-on: Broker aufsetzen": tag-2/hands-on-broker.md
+      - "Schnittstellen klären": tag-2/schnittstellen.md
+      - "Checkpoint": tag-2/checkpoint.md
   - "Tag 3 – 10.08":
       - tag-3/index.md
   - "Tag 4 – 11.08":
