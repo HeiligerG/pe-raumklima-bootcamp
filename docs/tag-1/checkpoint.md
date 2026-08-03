@@ -17,18 +17,17 @@ Geh diese Liste durch und kreuze ehrlich an:
       hat (und nicht 5 V wie Arduino)
 - [ ] Ich weiss, **welche** drei Sensoren am SuvaSense-Board
       hängen und **welche I2C-Adresse** jeder hat
-- [ ] Ich weiss, was eine **Proxmox-VM** ist und **wozu** wir sie
-      nutzen (nicht als Backend selbst, sondern als Unterlage)
-- [ ] Ich weiss, **warum** Snapshots wichtig sind
+- [ ] Ich weiss, **warum** wir im Bootcamp **Debian direkt** nutzen
+      und nicht Proxmox (weniger Fehlerquellen im LAN)
+- [ ] Ich weiss, **warum** Snapshots wichtig sind (falls VM)
 
 ### Hands-on
 
-- [ ] Ich komme per SSH vom Laptop auf meine VM (ohne
-      Proxmox-Konsole)
+- [ ] Ich kann mit der Debian-Box arbeiten (direkt oder per SSH)
 - [ ] `docker --version` und `docker compose version` laufen
 - [ ] `docker ps` läuft **ohne permission denied**
-- [ ] Meine VM hat eine **statische IP** (nicht 169.254.x.x)
-- [ ] Es gibt einen **Snapshot "fresh-install"** in Proxmox
+- [ ] Meine Debian-Box hat eine **statische IP** (nicht 169.254.x.x)
+- [ ] (Falls VM) Es gibt einen **Snapshot "fresh-install"**
 
 ### Git
 
