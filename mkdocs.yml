@@ -110,6 +110,12 @@ nav:
       - "Checkpoint": tag-2/checkpoint.md
   - "Tag 3 – 10.08":
       - tag-3/index.md
+      - "Theorie: Docker": tag-3/theorie-docker.md
+      - "Theorie: PostgreSQL": tag-3/theorie-postgres.md
+      - "Theorie: SuvaSense-Architektur": tag-3/theorie-suvasense-architektur.md
+      - "Hands-on: Docker-Stack starten": tag-3/hands-on-docker-stack.md
+      - "Hands-on: Integration": tag-3/hands-on-integration.md
+      - "Checkpoint": tag-3/checkpoint.md
   - "Tag 4 – 11.08":
       - tag-4/index.md
   - "Tag 5 – 12.08":
