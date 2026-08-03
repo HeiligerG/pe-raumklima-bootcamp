@@ -83,7 +83,7 @@ Chat. Trainer entscheidet, was:
   vorab fragen)
 - Backup-Demo-Skript vorbereiten (was tun, wenn MQTT
   ausfällt? was tun, wenn Backend abstürzt? siehe
-  [Tag 4 Theorie: Stresstest](theorie-stresstest.md))
+  [Tag 4 Theorie: Stresstest](../tag-4/theorie-stresstest.md)
 - [Tag 4 Theorie: Stresstest](../tag-4/theorie-stresstest.md) lesen
 - Demo-Skript mit den AE-Teams absprechen (wer zeigt was?)
 
