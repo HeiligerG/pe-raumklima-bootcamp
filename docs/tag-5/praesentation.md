@@ -166,5 +166,5 @@ Am Ende deiner Präsentations-Vorbereitung hast du:
 
 ## Nächster Schritt
 
-[Demo & Abschluss](demo-abschluss.md) – der grosse Tag mit
-Show, Präsentationen, Video und Grill Party.
+Zurück zum [Tagesplan](index.md). Viel Erfolg bei der
+Präsentation!

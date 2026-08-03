@@ -55,7 +55,6 @@ Hands-on. Nur **zeigen, was wir gebaut haben**, und **feiern**.
 
 - [Präsentation der Plattform](praesentation.md) – dein
   5–10 Min Slot
-- [Demo & Abschluss](demo-abschluss.md) – die grosse Show
 
 ## Hinweis für den Tag
 
