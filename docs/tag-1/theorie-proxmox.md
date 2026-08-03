@@ -1,4 +1,20 @@
-# Theorie: Proxmox VE
+# Theorie: Proxmox VE (Kontext)
+
+!!! info "Kontext-Seite, nicht Teil des aktiven Bootcamp-Pfads"
+    **Im Bootcamp nutzen wir Debian direkt** – entweder als
+    vorkonfigurierte VM oder auf deinem Laptop. Wir brauchen
+    keine Virtualisierungs-Schicht, weil:
+
+    - das Schulungs-LAN bereits sauber strukturiert ist (alle
+      Geräte sehen sich)
+    - jeder PE-Gruppe genau eine Debian-Box bekommt
+    - Proxmox eine zusätzliche Fehlerquelle wäre (Bridge,
+      NAT, Port-Forwarding), die wir nicht brauchen
+
+    Diese Seite bleibt als **theoretischer Hintergrund** im
+    Doku-Repo, falls jemand verstehen will, **warum** wir uns
+    gegen Proxmox entschieden haben. Für die eigentliche
+    Hands-on-Arbeit siehe [Hands-on: Debian vorbereiten](hands-on-debian.md).
 
 ## Was ist Proxmox VE?
 
