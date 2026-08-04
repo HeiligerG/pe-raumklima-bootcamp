@@ -2,7 +2,7 @@ site_name: PE Raumklima Bootcamp
 site_description: Geführter Lernleitfaden für das IT-Bootcamp – Plattformentwickler für die Raumklima-Sensorplattform
 site_author: PE Bootcamp Team
 repo_url: https://github.com/HeiligerG/pe-raumklima-bootcamp
-edit_uri: edit/main/docs/
+edit_uri: edit/master/docs/
 
 theme:
   name: material
