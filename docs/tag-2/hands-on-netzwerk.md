@@ -135,7 +135,7 @@ vorbereitet), kannst du jetzt testen, ob dein ESP32
 ankommt:
 
 ```bash
-# Auf der Proxmox-VM mit dem Broker:
+# Auf der Debian-Box mit dem Broker:
 mosquitto_sub -t 'suva/+/data' -v
 
 # Du solltest alle 10 Sekunden eine Zeile sehen wie:

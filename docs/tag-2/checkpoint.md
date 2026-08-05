@@ -23,7 +23,7 @@ dann im Team, dann offene Fragen an den Trainer.
 ### Hands-on
 
 - [ ] ESP32 ist im WLAN und hat eine stabile Verbindung
-- [ ] Mosquitto läuft auf der Proxmox-VM, Service `enabled`
+- [ ] Mosquitto läuft auf der Debian-Box, Service `enabled`
 - [ ] `mosquitto_sub -t 'suva/+/data' -v` zeigt Messages von
       mindestens einem Sensor
 - [ ] Mindestens eine Test-Message mit `mosquitto_pub` wurde

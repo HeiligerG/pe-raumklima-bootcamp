@@ -2,7 +2,7 @@
 
 ## :material-target: Ziel
 
-Am Ende des Hands-on läuft auf der **Proxmox-VM** ein
+Am Ende des Hands-on läuft auf der **Debian-Desktop-Box** ein
 **Mosquitto-Broker**, der von den ESP32-Sensoren im LAN
 erreichbar ist. Du kannst mit `mosquitto_pub` und
 `mosquitto_sub` testen.
@@ -13,8 +13,8 @@ erreichbar ist. Du kannst mit `mosquitto_pub` und
 
 ## :material-book-open-outline: Voraussetzungen
 
-- Proxmox-VM läuft (von Tag 1)
-- Du bist per SSH auf der VM eingeloggt
+- Debian-Box läuft (vom Trainer bereitgestellt)
+- Du bist per SSH auf der Box eingeloggt
 - Theorie-Block: [MQTT](theorie-mqtt.md) gelesen
 
 ## Schritt 1: Mosquitto installieren
@@ -169,9 +169,9 @@ erwartet kommen: einer der Sensoren hat ein WLAN-Problem.
 
 ## Schritt 8: Snapshot der VM
 
-Wenn alles läuft: **Snapshot machen** (in Proxmox-Web-UI),
-damit du bei Problemen morgen in 10 Sekunden zum frischen
-Stand zurückrollen kannst.
+Wenn alles läuft: **Snapshot machen** (mit **Timeshift** oder
+einem Docker-Volume-Backup), damit du bei Problemen morgen
+in 10 Sekunden zum frischen Stand zurückrollen kannst.
 
 ## Verifikation
 
