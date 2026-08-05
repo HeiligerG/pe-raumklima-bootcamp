@@ -11,7 +11,7 @@ hinkriegen.
 
 ???+ info "Das erwartet dich"
     - Du arbeitest mit echter Hardware (ESP32 + Sensoren)
-    - Du lernst MQTT, Docker, PostgreSQL und Proxmox kennen
+    - Du lernst MQTT, Docker und PostgreSQL kennen
     - Du arbeitest eng mit den AE-Teams zusammen (Schnittstellen klären, live integrieren)
     - Du bekommst Hilfe von Trainern, wenn du nicht weiterkommst
     - Es gibt keine dummen Fragen
@@ -30,7 +30,7 @@ hinkriegen.
 ## Was du nicht brauchst
 
 - :material-close: Spezielle Software-Lizenzen
-- :material-close: Cloud-Konto oder eigener Server – die Infrastruktur läuft auf dem Proxmox-Server im Schulungsraum
+- :material-close: Cloud-Konto oder eigener Server – die Infrastruktur läuft auf der Debian-Desktop-Box im Schulungsraum
 - :material-close: Eigene Sensoren – Boards werden gestellt
 
 ## Theorie-Schwerpunkt
