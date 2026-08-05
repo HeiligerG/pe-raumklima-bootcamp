@@ -28,12 +28,11 @@ Broker, Backend und Datenbank betreiben wirst.
 | 15:00–15:15 | :material-coffee: Pause | |
 | 15:15–16:00 | :material-clipboard-check-outline: Tagesabschluss | Was läuft, was nicht, Fragen |
 
-!!! info "ESP32 flashen kommt später"
-    Das Flashen der SuvaSense-Firmware passiert in der Theorie-
-    Phase am Vormittag **nur als Live-Demo** des Trainers. Dein
-    eigener Flash-Vorgang ist Teil von Tag 2 Hands-on, wenn wir
-    den Sensor-Bus verkabeln und das erste MQTT-Publish
-    beobachten wollen.
+!!! info "ESP32-Firmware ist bereits geflasht"
+    Die SuvaSense-Firmware ist **bereits geflasht** auf den
+    Sensoren, die der Trainer dir gibt. Du musst nichts selbst
+    flashen. Falls Probleme auftreten, kann der Trainer die
+    Firmware im Notfall neu konfigurieren (nur als Trainer-Aufgabe).
 
 ## :material-school: Was lernst du heute?
 
