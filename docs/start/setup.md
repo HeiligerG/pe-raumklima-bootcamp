@@ -127,17 +127,20 @@ git clone https://github.com/HeiligerG/pe-raumklima-bootcamp.git
 # Nicht in VS Code öffnen – das ist die Lerndoku, kein Code
 ```
 
-### 3. Proxmox-Zugang
+### 3. Debian-Desktop-Box
 
-Der Trainer gibt dir am Tag 1 die **Proxmox-Web-URL** und
-**Zugangsdaten** (typisch `root@pam` + Initial-Passwort). Speichere
-diese als Lesezeichen im Browser; du brauchst sie für die
-Hands-on-Sessions.
+Der Trainer gibt dir am Tag 1 die **IP-Adresse der
+Debian-Desktop-Box** (typisch `192.168.1.50`–`192.168.1.99`)
+und **SSH-Zugangsdaten**. Speichere die IP-Adresse als
+Lesezeichen im Terminal; du brauchst sie für die Hands-on-Sessions.
 
-!!! tip "Proxmox-Zugang testen"
-    Schon am Vorabend einloggen und prüfen, ob die Web-UI bei dir
-    lädt. Wenn nicht: Trainer informieren – oft ist es eine
-    Browser-Sache (https, self-signed cert → Warnung bestätigen).
+!!! tip "Debian-Box-Zugang testen"
+    Schon am Vorabend per SSH einloggen und prüfen, ob die
+    Verbindung klappt:
+    ```bash
+    ssh user@192.168.1.50
+    ```
+    Wenn nicht: Trainer informieren – oft ist es eine Netzwerk-Sache.
 
 ## Erste Sanity-Checks
 
@@ -147,7 +150,7 @@ Bevor Tag 1 losgeht, alles prüfen:
 git --version
 docker --version
 docker compose version
-# ESP32 einstecken, prüfen ob er als serielles Gerät erscheint
+# ESP32-Verbindung prüfen (falls Sensoren an dich verteilt werden)
 #   Windows:  Geräte-Manager → Anschlüsse (COM & LPT) → "Silicon Labs CP210x" o.ä.
 #   macOS:    ls /dev/tty.*  (sollte /dev/tty.SLAB_USBtoUART oder /dev/tty.usbserial-... zeigen)
 #   Linux:    ls /dev/ttyUSB*  (sollte /dev/ttyUSB0 o.ä. zeigen)
@@ -157,13 +160,19 @@ docker compose version
 
 - [ ] VS Code installiert mit den empfohlenen Extensions
 - [ ] Git installiert und Version geprüft
-- [ ] ESP32 USB-Treiber installiert, Board wird erkannt
-- [ ] Arduino IDE installiert (oder PlatformIO, falls bevorzugt)
 - [ ] Docker installiert und Version geprüft
 - [ ] Browser (Chrome/Firefox) vorhanden
+- [ ] SSH-Client vorhanden (für Debian-Box-Zugang)
 - [ ] **`SuvaSense`-Repo geklont** und in VS Code geöffnet
 - [ ] **`pe-raumklima-bootcamp`-Repo geklont** (zum Nachschlagen)
-- [ ] Proxmox-URL + Zugangsdaten vom Trainer erhalten und getestet
+- [ ] Debian-Desktop-Box vom Trainer (IP-Adresse + SSH-Zugangsdaten)
+
+!!! note "Sensoren und Firmware"
+    Die **Sensoren (ESP32)** und die **Firmware** werden **vom
+    Trainer** vorbereitet und verteilt. Du musst nichts selbst
+    flashen oder konfigurieren – das ist nicht Teil des
+    Bootcamps. Falls du am Tag 1 einen Sensor bekommst, ist er
+    bereits einsatzbereit.
 
 !!! success "Geschafft!"
     Deine Umgebung ist bereit.  
