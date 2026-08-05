@@ -38,8 +38,8 @@ graph LR
 
 Am Ende der Woche hast du:
 
-- [ ] Einen ESP32 mit der SuvaSense-Firmware geflasht
-- [ ] Einen Proxmox-Server mit einer Linux-VM aufgesetzt
+- [ ] Sensoren (ESP32 mit SuvaSense-Firmware) vorbereitet
+- [ ] Eine Debian-Desktop-Box für die Infrastruktur aufgesetzt
 - [ ] Den SuvaSense-Docker-Stack (Backend, Mosquitto, Postgres, pgAdmin) gestartet
 - [ ] Den MQTT-Broker für die AE-Lernenden erreichbar gemacht
 - [ ] Sensor-Messages end-to-end getestet (ESP → Broker → Backend → DB)
@@ -83,7 +83,7 @@ graph LR
 
 | Tag | Datum | Fokus |
 |-----|-------|-------|
-| Tag 1 | 06.08. | ESP32 kennenlernen, Proxmox-Server einrichten |
+| Tag 1 | 06.08. | Debian-Desktop-Box einrichten |
 | Tag 2 | 07.08. | Sensoren (BME680/MPU6050/VEML7700), Netzwerk, MQTT, Schnittstelle mit AE klären |
 | Tag 3 | 10.08. | Docker, PostgreSQL, Integration ESP → API → DB |
 | Tag 4 | 11.08. | Stresstest, Demo-Vorbereitung, gemeinsame Demo mit AE |
