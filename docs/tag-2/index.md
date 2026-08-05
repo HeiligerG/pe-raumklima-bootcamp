@@ -59,7 +59,7 @@ reale Messwerte, die AE-Apps morgen darauf zugreifen.
 - [ ] ESP32 ist im WLAN mit stabiler Verbindung
       (RSSI > -70 dBm, reconnect-count < 5 in den letzten
       10 Min)
-- [ ] Mosquitto läuft auf der Proxmox-VM, Service `enabled`
+- [ ] Mosquitto läuft auf der Debian-Box, Service `enabled`
 - [ ] `mosquitto_sub` zeigt Messages von mindestens einem
       Sensor
 - [ ] Datenvertrag mit AE-Teams ist **schriftlich** fixiert
@@ -77,6 +77,6 @@ reale Messwerte, die AE-Apps morgen darauf zugreifen.
 
 ## Voraussetzungen
 
-- Proxmox-VM läuft (von Tag 1)
+- Debian-Box läuft (vom Trainer bereitgestellt)
 - ESP32-Board vom Trainer mit Seriennummer versehen
 - Theorie vor dem Hands-on gelesen (didaktisch wichtig)

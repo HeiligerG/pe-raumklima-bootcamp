@@ -126,7 +126,3 @@ nav:
   - "Tag 5 – 12.08":
       - tag-5/index.md
       - "Präsentation der Plattform": tag-5/praesentation.md
-  - "Für Trainer":
-      - trainer/hinweise.md
-      - "Tagesplanung": trainer/tagesplanung.md
-      - "Risiken & Fallbacks": trainer/risiken-und-fallbacks.md

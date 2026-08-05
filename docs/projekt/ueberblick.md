@@ -6,11 +6,11 @@ Als PE-Team baust du die **Plattform**, die Sensordaten erfasst,
 transportiert, speichert und über eine API bereitstellt. Die
 AE-Lernenden nutzen die API, um ihre Web-App zu bauen.
 
-### Was du bauen wirst (Pflichtumfang)
+### Was du baust (Pflichtumfang)
 
-- [ ] **ESP32 flashen** mit der SuvaSense-Firmware und einer
-      eindeutigen Seriennummer (z. B. `SN12345`)
-- [ ] **MQTT-Broker** (Mosquitto) auf einer Proxmox-VM laufen lassen
+- [ ] **Debian-Desktop-Box** einrichten (vom Trainer bereitgestellt,
+      du richtest sie für deine Bedürfnisse ein)
+- [ ] **MQTT-Broker** (Mosquitto) auf der Debian-Box starten
 - [ ] **SuvaSense-Backend** inkl. Postgres starten
 - [ ] **End-to-End-Test:** Sensor-Message vom ESP → Broker →
       Backend → Postgres-Tabelle
@@ -20,14 +20,10 @@ AE-Lernenden nutzen die API, um ihre Web-App zu bauen.
 - [ ] **Live-Demo** an Tag 4 Nachmittag unterstützt
 - [ ] **Gemeinsame Präsentation** an Tag 5 vorbereitet
 
-### Was du zusätzlich bauen kannst (optional)
-
-- [ ] Weitere Sensortypen anbinden (z. B. externer CO2-Sensor)
-- [ ] MQTT über TLS absichern
-- [ ] Monitoring/Alerts (z. B. wenn Sensor länger als 1 h nicht
-      publiziert)
-- [ ] Backup-Strategie für Postgres
-- [ ] Automatische Updates für die ESP32-Firmware (OTA)
+!!! note "Sensoren und Firmware"
+    Die **Sensoren (ESP32 mit BME680, MPU6050, VEML7700)** und
+    die **Firmware** werden **vom Trainer** vorbereitet. Du musst
+    nichts selbst flashen oder konfigurieren.
 
 ## Das System aus PE-Sicht
 
@@ -39,11 +35,11 @@ graph TB
         ESP3[ESP32 #3<br/>DEMO-001]
     end
 
-    subgraph "Proxmox-Server"
-        subgraph "VM: mosquitto-broker"
+    subgraph "Debian-Desktop-Box"
+        subgraph "Docker-Container: mosquitto"
             BROKER[Mosquitto<br/>Port 1883]
         end
-        subgraph "VM: suvasense-backend"
+        subgraph "Docker-Container: suvasense-backend"
             BACKEND[Go-Backend<br/>Port 8080]
             PG[PostgreSQL<br/>Port 5432]
             PGADMIN[pgAdmin<br/>Port 5050]
@@ -63,7 +59,7 @@ graph TB
 
 1. **Sensoren (Hardware):** ESP32 mit BME680, MPU6050, VEML7700
    – publishen alle 10 Sekunden ein JSON-Payload
-2. **MQTT-Broker:** Mosquitto auf einer Proxmox-VM – leitet
+2. **MQTT-Broker:** Mosquitto als Docker-Container – leitet
    Messages vom Publisher (Sensor) zum Subscriber (Backend) weiter
 3. **Backend + DB:** Go-Subservice persistiert in Postgres,
    exponiert REST-API
@@ -73,7 +69,7 @@ graph TB
 
 | Tag | Datum | Fokus | Ergebnis |
 |-----|-------|-------|----------|
-| 1 | 06.08. | ESP32 + Proxmox | Server läuft, ESP32 ist geflasht |
+| 1 | 06.08. | Debian-Box | Sensoren funktionieren, Docker bereit |
 | 2 | 07.08. | Sensoren + Netzwerk + MQTT | Broker läuft, Topic-Schema mit AE geklärt |
 | 3 | 10.08. | Docker + Postgres | Stack läuft, ESP→DB End-to-End |
 | 4 | 11.08. | Stresstest + Demo | Mehrere Sensoren live, Demo-Skript |
@@ -82,8 +78,8 @@ graph TB
 ## Datenmodell (PE-Sicht)
 
 Pro MQTT-Message des Sensors legt das Backend **einen Push-Bundle**
-in der DB ab. Ein Bundle enthält bis zu vier Sensortypen, die der
-ESP in dieser Message mitgeschickt hat:
+in der DB ab. Ein Bundle enthält die Sensortypen, die der ESP in
+dieser Message mitgeschickt hat:
 
 ```json
 {
@@ -108,19 +104,16 @@ Die Details zu jedem Sensortyp findest du in
 |----------|-------|------|
 | `mosquitto_sub` | MQTT-Traffic live beobachten | Tag 2+ |
 | `mosquitto_pub` | Test-Messages publishen | Tag 2+ |
-| Arduino IDE | ESP32 flashen + Serial Monitor | Tag 1+ |
 | `docker compose` | SuvaSense-Stack starten | Tag 3+ |
 | `docker logs` | Logs der Services lesen | Tag 3+ |
 | `pgAdmin` | Daten in Postgres prüfen | Tag 3+ |
-| Proxmox Web-UI | VMs verwalten | Tag 1+ |
+| `ssh` | Auf die Debian-Box zugreifen | Tag 1+ |
 | Git + GitHub | Code versionieren | durchgehend |
 
-## Meilensteine
+## Verwandte Seiten
 
-| Tag | Meilenstein | Konkret |
-|-----|-------------|---------|
-| Tag 1 | Hardware bereit | ESP32 geflasht, Proxmox-VM läuft |
-| Tag 2 | Netzwerk steht | Broker erreichbar, Schnittstelle mit AE geklärt |
-| Tag 3 | Stack läuft | End-to-End: ESP → DB funktioniert |
-| Tag 4 | Plattform ist live | Stresstest bestanden, Demo funktioniert |
-| Tag 5 | Demo gehalten | Plattform den anderen Teams präsentiert |
+- [Architektur](architektur.md) – 4 Schichten im Detail
+- [Sensoren](sensoren.md) – BME680, MPU6050, VEML7700 im Detail
+- [MQTT-Ingest-Vertrag](mqtt-vertrag.md) – Topic + Payload
+- [Demo-Sensor-Setup](../trainer/demo-sensor.md) – wie der
+  Trainer den Demo-Sensor für die Show vorbereitet (nur Trainer)

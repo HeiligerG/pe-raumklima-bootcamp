@@ -33,14 +33,6 @@ für euch gilt:
 | **B: Debian-VM im LAN** | Auf einem Schulungs-Server | `ssh user@192.168.1.<ip>` |
 | **C: Debian-VM auf deinem Laptop** | In VirtualBox/VMware auf deinem Laptop | `ssh user@localhost -p <port>` |
 
-!!! info "Warum nicht Proxmox?"
-    Wir haben uns bewusst **gegen Proxmox** entschieden, weil
-    eine zusätzliche Virtualisierungs-Schicht (Bridge, NAT,
-    Port-Forwarding) im Schulungs-LAN nur Fehlerquellen
-    hinzufügt. Siehe
-    [Hands-on: Proxmox-VM einrichten](hands-on-proxmox.md) für
-    den Kontext.
-
 ## Schritt 1: Debian-Version prüfen
 
 Auf der Debian-Box (egal ob direkt oder per SSH):
@@ -165,9 +157,9 @@ docker ps    # sollte ohne "permission denied" laufen
 ## Schritt 6: Snapshot der VM (nur bei Setup B/C)
 
 Falls die Debian-Box eine VM ist: **Snapshot machen**, bevor du
-morgen weiterarbeitest. Die Proxmox-Web-UI ist dafür da (auch
-wenn wir Proxmox nicht aktiv nutzen, kann der Trainer eine VM
-snapshotten).
+morgen weiterarbeitest. Auf der VM kannst du einen
+Snapshot über das Hypervisor erstellen (VirtualBox, VMware
+oder das Debian-Desktop-Tool **Timeshift**).
 
 Wenn ihr die VM nicht selbst verwaltet, sagt dem Trainer
 Bescheid, dass die Box jetzt **bootcamp-ready** ist (Docker
@@ -189,7 +181,7 @@ Am Ende dieser Hands-on hast du:
 ## Was du NICHT machst (heute)
 
 - ❌ Mosquitto installieren – kommt Tag 2 Hands-on
-- ❌ ESP32 flashen – Theorie-Block davor
+- ❌ ESP32 flashen – die Firmware ist bereits geflasht
 
 ## Häufige Probleme
 
