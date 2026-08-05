@@ -108,7 +108,7 @@ enthalten ist – in diesem Fall nur BME680.
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
-const char* BROKER_HOST = "192.168.1.50";   // IP der Proxmox-VM
+const char* BROKER_HOST = "192.168.1.50";   // IP der Debian-Box vom Trainer
 const int   BROKER_PORT = 1883;
 const char* SERIAL      = "SN12345";
 

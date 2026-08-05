@@ -16,7 +16,7 @@ graph TB
     end
 
     subgraph "2. MQTT-Broker (PE)"
-        B1[Mosquitto auf Proxmox-VM<br/>tcp://0.0.0.0:1883]
+        B1[Mosquitto auf Debian-Box<br/>tcp://0.0.0.0:1883]
     end
 
     subgraph "3. Backend (PE)"
