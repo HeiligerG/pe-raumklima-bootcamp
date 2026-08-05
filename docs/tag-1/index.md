@@ -38,10 +38,9 @@ Broker, Backend und Datenbank betreiben wirst.
 ## :material-school: Was lernst du heute?
 
 - Was ein ESP32 ist und wie die SuvaSense-Firmware ihn nutzt
-- Was Proxmox VE ist und wie man eine VM darin verwaltet
-- Wie du per SSH vom Laptop auf eine VM zugreifst
+- Wie du per SSH auf eine Debian-Desktop-Box zugreifst
 - Docker-Installation als Vorbereitung für Tag 3
-- Snapshot-Disziplin (Versicherung gegen Fehlkonfiguration)
+- Snapshot-Disziplin mit Timeshift (Versicherung gegen Fehlkonfiguration)
 
 ## :material-hammer-wrench: Was baust du heute?
 
@@ -53,9 +52,8 @@ Broker, Backend und Datenbank betreiben wirst.
 
 - [ ] Theorie: ESP32-Inhalt verstanden (mindestens 3 von 5
       Kernpunkten aus [Theorie: ESP32](theorie-esp32.md))
-- [ ] Theorie: Proxmox-Inhalt verstanden (was ist eine VM,
-      wie komme ich rein, wie funktionieren Snapshots)
-- [ ] VM ist per SSH vom Laptop erreichbar
+- [ ] Theorie: Debian-Box verstanden (SSH, User, apt)
+- [ ] Debian-Box ist per SSH vom Laptop erreichbar
 - [ ] `docker --version` und `docker compose version` laufen
 - [ ] Snapshot "fresh-install" existiert
 - [ ] Fragen für den Trainer aufgeschrieben (falls vorhanden)
@@ -63,9 +61,7 @@ Broker, Backend und Datenbank betreiben wirst.
 ## :material-arrow-right: Weiter
 
 - [Theorie: ESP32](theorie-esp32.md) – Was ist der ESP32?
-- [Theorie: Proxmox (Kontext)](theorie-proxmox.md) – Was ist Proxmox? (Kontext, nicht aktiver Pfad)
 - [Hands-on: Debian vorbereiten](hands-on-debian.md) – Schritt-für-Schritt
-- [Hands-on: Proxmox (Kontext)](hands-on-proxmox.md) – nur als Kontext
 - [Checkpoint Tag 1](checkpoint.md) – Tagesabschluss
 
 !!! tip "Lern-Show: Theorie zuerst"
