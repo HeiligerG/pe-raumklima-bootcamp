@@ -130,7 +130,7 @@ Was die AE-Apps sehen sollten:
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
-| Serial Monitor zeigt Publish, aber nichts kommt in DB | ESP-Broker-Adresse falsch | 5-Sek-Fenster: `set broker tcp://<ip>:1883` |
+| Serial Monitor zeigt Publish, aber nichts kommt in DB | ESP-Broker-Adresse falsch | Trainer informieren (Firmware ist im Notfall neu zu konfigurieren) |
 | DB hat Einträge, aber REST-API gibt leere Liste | Backend hat andere Datenbank-Connection | `docker compose logs backend` zeigt Fehler |
 | AE-Apps zeigen "Network Error" | Falsche API-URL oder Firewall | `curl` vom AE-Laptop zur API; ggf. `iptables -L` |
 | Backend schreibt langsam (>1 s pro Message) | Container-Overhead oder DB-Last | `docker stats` zeigt Ressourcenverbrauch |

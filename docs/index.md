@@ -26,7 +26,7 @@ graph LR
 
 ## Was du in dieser Woche lernst
 
-- :material-chip: **ESP32** – Mikrocontroller flashen, Sensoren am I2C-Bus ansprechen
+- :material-chip: **ESP32** – Sensoren am I2C-Bus ansprechen (Firmware ist bereits geflasht)
 - :material-wifi: **MQTT** – Topic-Schema, QoS, Publish/Subscribe verstehen
 - :material-server-network: **Netzwerk & WLAN** – IPs, Subnets, AP-Auswahl im Schulungsraum
 - :material-docker: **Docker** – Container, Images, docker-compose lesen und anpassen

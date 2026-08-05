@@ -118,7 +118,7 @@ Was tun, wenn X kaputt geht? Liste für **jeden** Fall:
 
 | Was kann kaputtgehen? | Symptom | Backup-Plan |
 |---|---|---|
-| ESP32 hat WLAN verloren | LED rot, keine Messages | Mit Hotspot verbinden, neuen 5-Sek-Fenster-Workflow |
+| ESP32 hat WLAN verloren | LED rot, keine Messages | Mit Hotspot verbinden, Trainer informieren |
 | Mosquitto antwortet nicht | `mosquitto_sub` zeigt nichts | `docker compose restart mosquitto` |
 | Backend-Health schlägt fehl | `curl /health` rot | `docker compose restart backend` |
 | Postgres weg | pgAdmin zeigt nichts | `docker compose restart postgres` |

@@ -181,7 +181,7 @@ Am Ende dieser Hands-on hast du:
 ## Was du NICHT machst (heute)
 
 - ❌ Mosquitto installieren – kommt Tag 2 Hands-on
-- ❌ ESP32 flashen – Theorie-Block davor
+- ❌ ESP32 flashen – die Firmware ist bereits geflasht
 
 ## Häufige Probleme
 

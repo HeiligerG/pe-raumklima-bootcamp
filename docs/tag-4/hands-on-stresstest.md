@@ -125,7 +125,7 @@ Falls nach dem Wiedereinstecken **keine neuen Messages** kommen:
 
 - Serial Monitor checken – ist die Firmware bereit?
 - WLAN noch verbunden? `RSSI`-Wert sichtbar?
-- 5-Sek-Fenster zum Re-Konfigurieren nutzen
+- Im Notfall: Trainer informieren (Firmware wird vom Trainer konfiguriert)
 
 ## Schritt 7: Backend-Restart
 

@@ -97,9 +97,10 @@ mqtt.publish("suva/SN12345/data", buf, n, false);
 ```
 
 Die volle Firmware findest du im Schwester-Repo unter
-`SuvaSense/Firmware/SuvaSense_Firmware/`. Du musst sie nicht
-schreiben (sie existiert) – aber du musst sie **flashen** und
-**konfigurieren** können. Das lernst du am Tag 1 Hands-on.
+`SuvaSense/Firmware/SuvaSense_Firmware/`. Sie ist **bereits
+geflasht** auf den Sensoren, die der Trainer dir gibt – du musst
+nichts selbst flashen. Falls du trotzdem den Quellcode lesen oder
+lokal kompilieren willst, ist der Link unten.
 
 ## Weiterführend
 

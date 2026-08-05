@@ -106,7 +106,7 @@ Die Felder-Namen, die die Datenbank erwartet, stehen in
 
 | Schicht | Wer | Konkret |
 |---|---|---|
-| 1. Hardware | PE | ESP flashen, Sensoren verkabeln, Seriennummer setzen |
+| 1. Hardware | PE | Sensoren verkabeln, Seriennummer setzen (Firmware ist schon geflasht) |
 | 2. Broker | PE | Mosquitto in Docker-Container starten, Port 1883 freigeben |
 | 3. Backend | PE | Docker-Stack (Backend + Postgres + pgAdmin) starten, Endpoints testen |
 | 4. Web-App | AE | REST-API konsumieren, Dashboard bauen |
