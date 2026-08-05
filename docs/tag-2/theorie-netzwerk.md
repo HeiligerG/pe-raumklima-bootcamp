@@ -13,10 +13,9 @@ Das Schulungs-LAN ist ein typisches Heim-/Schulnetz:
 | Gerät | IP-Adresse | Rolle |
 |---|---|---|
 | Router/Gateway | `192.168.1.1` | DHCP-Server, DNS, NAT |
-| Trainer-Laptop | `192.168.1.10` (fest) | Docker-Stack, Backups |
-| Proxmox-Host | `192.168.1.20` (fest) | Virtualisierung |
-| Proxmox-VM (mosquitto-broker) | `192.168.1.50` (fest) | MQTT-Broker |
-| Proxmox-VM (suvasense-backend) | `192.168.1.51` (fest) | Backend + Postgres |
+| Trainer-Laptop | `192.168.1.10` (fest) | Backup-Storage, Demo-Vorbereitung |
+| Debian-Desktop-Box (mosquitto-broker) | `192.168.1.50` (fest) | MQTT-Broker (Mosquitto als Docker-Container) |
+| Debian-Desktop-Box (suvasense-backend) | `192.168.1.51` (fest) | Backend + Postgres (als Docker-Container) |
 | ESP32-Sensoren | DHCP (`192.168.1.100–200`) | per WLAN verbunden |
 | Deine-Laptop | DHCP (variabel) | Arbeitsrechner |
 
@@ -134,7 +133,7 @@ curl http://192.168.1.51:8080/health   # HTTP-Health-Check des Backends
 arp -a                            # Zeigt IP↔MAC-Tabelle
 ```
 
-### Im Proxmox auf der VM
+### Auf der Debian-Box
 
 ```bash
 # Welche IP hat die VM?
