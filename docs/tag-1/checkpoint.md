@@ -18,7 +18,7 @@ Geh diese Liste durch und kreuze ehrlich an:
 - [ ] Ich weiss, **welche** drei Sensoren am SuvaSense-Board
       hängen und **welche I2C-Adresse** jeder hat
 - [ ] Ich weiss, **warum** wir im Bootcamp **Debian direkt** nutzen
-      und nicht Proxmox (weniger Fehlerquellen im LAN)
+      (kein Virtualisierungs-Layer dazwischen)
 - [ ] Ich weiss, **warum** Snapshots wichtig sind (falls VM)
 
 ### Hands-on

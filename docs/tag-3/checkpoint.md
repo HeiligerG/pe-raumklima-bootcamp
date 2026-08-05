@@ -42,6 +42,7 @@ dann im Team, dann offene Fragen an den Trainer.
 
 - [ ] Alle Änderungen sind committed
 - [ ] Keine `mock-api`/`-Proxmox`-Workarounds im Working Tree
+      (History-Check, sollte sauber sein)
 
 ## :material-account-group: Team-Check (5 Min pro Person)
 

@@ -218,7 +218,8 @@ Am Ende dieser Hands-on hast du:
 
 ## Nach dem Stresstest
 
-1. **Snapshot der VM** machen (in Proxmox-Web-UI, falls VM)
+1. **Snapshot der Debian-Box** machen (mit Timeshift oder
+   Docker-Volume-Backup)
 2. **`pg_dump`** für Notfall-Backup:
    ```bash
    docker compose -f SuvaSense/docker-compose.yml exec postgres \
