@@ -40,4 +40,9 @@ mkdocs serve
 ## Mitwirken
 
 Issues und Pull-Requests willkommen. Für inhaltliche Änderungen
-an Aufgaben und Theorie siehe `docs/trainer/hinweise.md`.
+an Aufgaben und Theorie siehe die jeweilige Seite im `docs/`-Baum.
+
+!!! info "Trainer-Material lokal"
+    Trainer-Material (Hinweise, Lösungen, Tagesplanung) ist **nicht
+    im GitHub-Repo**, sondern lokal in
+    `Test-Frontend/pe-loesungen/` (nur Trainer-Zugriff).
