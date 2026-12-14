@@ -1,199 +1,97 @@
-# Hands-on: Netzwerk vorbereiten
+# Hands-on: Netz und Sensorverbindung prüfen
 
-## :material-target: Ziel
+## Ziel und Reihenfolge
 
-Am Ende des Hands-on ist das Schulungs-LAN **stabil genug**, dass
-10+ ESP32-Sensoren gleichzeitig MQTT-Publishes an den Broker
-schicken können, ohne Verbindungsabbrüche. Du kennst die
-Schritte, um ein Problem zu diagnostizieren.
+Vormittags prüfst du Netzangaben und seriellen Zugang. **Erst nach dem Brokerstart** folgt die Sensorverbindung; du musst kein MQTT-Publish vor einem laufenden Broker beweisen. Eingerechnet sind 45 Minuten Vorbereitung und 75 Minuten Sensorpraxis im [Tagesplan](index.md). Trainer liefert bekannte Firmware, vorhandene Seriennummer, Kabel und lokale Verbindungsangaben.
 
-## :material-clock-outline: Dauer
+## 1. Netzweg erfassen
 
-60 Minuten (in zwei 30-Min-Blöcken mit Sensoren-Input dazwischen)
+Auf der **VM**: `ip -br address` und `ip route` ausführen. Auf dem **Laptop** tatsächlichen Adapter/Adresse in den Netzwerkeinstellungen ablesen (Windows zusätzlich `ipconfig`, Linux `ip -br address`; macOS Systemeinstellungen → Netzwerk). Keine ungeprüften Namen wie `wlan0` oder `en0` übernehmen.
 
-## :material-book-open-outline: Voraussetzungen
+Notiere VM-Adresse/Präfix, Gateway und Laptopnetz in `umgebung.md`. Der Sensor benötigt ein passendes **2.4-GHz-WLAN** mit Route zur VM; der Laptop darf auch per Kabel/anderem Band arbeiten, wenn der Netzweg stimmt. Gleiches Subnetz allein schliesst Clientisolation/Firewall nicht aus. AP-/Routerkonfiguration ändert nur die zuständige Betreuung.
 
-- Theorie-Block: [Netzwerk](theorie-netzwerk.md) und [Sensoren](theorie-sensoren.md) gelesen
-- ESP32-Board vom Trainer (geflasht mit Seriennummer)
-- Laptop mit WLAN
+## 2. Seriellen Zugang vorbereiten
 
-## Schritt 1: WLAN auf dem Laptop prüfen
+1. Vorbereitetes Gerät und bestehende Seriennummernkennzeichnung zuordnen. Kein freies Umbenennen.
+2. USB-Datenkabel verbinden, tatsächlichen Port im Geräte-Manager/System prüfen. Nur ein Monitor darf den Port belegen.
+3. Seriellen Monitor auf **115200 Baud**, Newline je Nachricht einstellen. Ein Befehl ist eine JSON-Zeile. Firmware bleibt unverändert.
+4. Vorhandenes Protokoll im freigegebenen lokalen Checkout lesen: `Firmware/SuvaSense_Firmware/SERIAL_PROTOCOL.md`. Bei abweichendem Stand Trainer fragen, nicht Antworten erfinden.
 
-```bash
-# macOS:
-# WiFi-Symbol oben rechts → das Schulungs-WLAN ist aktiv?
-# Alternativ: System Settings → Network → Wi-Fi
+## 3. Sensorverbindung unter Anleitung prüfen und anpassen
 
-# Linux:
-nmcli connection show --active
-iwconfig wlan0 | grep -E "Signal|ESSID"
+Nur **eigener zugewiesener Sensor**, nicht die einzige Referenzdatenquelle. Zugangswerte über geschützten lokalen Weg erhalten, nicht im Beamerterminal oder Nachweis zeigen.
 
-# Windows:
-# Win+R → ncpa.cpl → Wi-Fi-Adapter ist aktiv und verbunden?
-```
+1. Monitor bereits öffnen und Sensor zurücksetzen. **Innerhalb des 5-Sekunden-Fensters** folgende Zeile senden (nicht erst das Fenster abwarten):
 
-Was du wissen willst:
+    ```json
+    {"action":"bootloader"}
+    ```
 
-- **SSID:** der WLAN-Name (vom Trainer)
-- **Signal:** mindestens 3 von 5 Balken am Laptop
-- **Band:** 2.4 GHz (im Router-UI prüfen, falls unsicher)
+2. Im erreichten Bootloaderzustand bestehende Werte lesen. Diese einzelnen Zeilen nacheinander senden:
 
-## Schritt 2: ESP32 mit WLAN verbinden
+    ```json
+    {"action":"ping"}
+    {"action":"get","target":"serial_num"}
+    {"action":"get","target":"ssid"}
+    {"action":"get","target":"broker"}
+    {"action":"get","target":"port"}
+    {"action":"get","target":"topic_prefix"}
+    {"action":"get","target":"publish_interval"}
+    ```
 
-Auf dem ESP32 ist die WLAN-Konfiguration im **NVS-Speicher**.
-Sie wurde beim Flashen einmalig gesetzt. Falls du sie ändern
-willst (anderes WLAN, anderes Passwort):
+    Erwartet: JSON-Pong bzw. `type: response` mit `value`, bei Fehler `error`. Kein bestimmter IP-/Logtext wird garantiert. `get`/`set` sind **nur im Bootloader** verfügbar, Runtime akzeptiert `ping`/`reboot`. Fehlt der Zustand, erneut zurücksetzen und rechtzeitig `bootloader` senden.
 
-Im Arduino IDE → Serial Monitor (115200) → **5-Sekunden-Fenster
-nach Reset** abwarten → dann schnell tippen:
+3. Mit Trainer die bestätigten Werte einsetzen. **Die Texte in Grossbuchstaben sind Platzhalter und müssen vor dem Senden ersetzt werden.** `broker` ist nur VM-Host/IP **ohne `tcp://` und ohne `:1883`**. Firmware ruft `_mqtt.setServer(host, port)` auf, anders als die Backend-URL.
 
-```
-{"action":"set","target":"ssid","value":"SCHULUNGS_WLAN"}
-{"action":"set","target":"wifi_password","value":"passwort123"}
-{"action":"reboot"}
-```
+    ```json
+    {"action":"set","target":"ssid","value":"ZUGEWIESENE_SSID"}
+    {"action":"set","target":"wifi_password","value":"LOKAL_GESCHUETZT_ERHALTEN"}
+    {"action":"set","target":"broker","value":"ZUGEWIESENE_VM_ADRESSE"}
+    {"action":"set","target":"port","value":"1883"}
+    ```
 
-Nach dem Reboot sollte der ESP32 im WLAN sein. Im Serial
-Monitor siehst du:
+    `topic_prefix` soll zur **bestehenden** Serial passen: `suva/SERIAL/`, mit abschliessendem `/`; nur bei bestätigter Abweichung unter Anleitung korrigieren. `client_id` muss eindeutig sein. MQTT-Zugänge nur falls im tatsächlichen Broker vorgesehen und geschützt setzen, keine erfundenen Pflichtpasswörter.
 
-```
-[WiFi] Connecting to SCHULUNGS_WLAN.......... connected!
-[WiFi] IP: 192.168.1.105, RSSI: -52 dBm
-```
+4. SSID/Broker/Port/Prefix erneut per `get` prüfen, **Passwörter nicht zurücklesen/protokollieren**. Zum optionalen Hardwarecheck im Bootloader unter Anleitung:
 
-!!! tip "5-Sekunden-Fenster"
-    Das Fenster ist kurz. Wenn du zu langsam bist, mach den ESP32
-    nochmal aus und ein und probiere es nochmal. Übung macht den
-    Meister.
+    ```json
+    {"action":"selftest","target":"bme680"}
+    ```
 
-## Schritt 3: Erste MQTT-Test-Message vom ESP
+    Erwartet: `selftest_result` mit `ok` oder konkretem Fehler. Zum lokalen Sensorstream dienen `{"action":"stream","target":"start"}` und danach `{"action":"stream","target":"stop"}`. Dieser Stream ist Bootloaderdiagnose, **noch kein MQTT-Nachweis**.
 
-Falls die Firmware bereits so konfiguriert ist, dass sie auf
-einen Broker publishen soll:
+5. Runtime starten:
 
-Im Serial Monitor solltest du alle 10 Sekunden eine Zeile sehen:
+    ```json
+    {"action":"reboot"}
+    ```
 
-```
-[MQTT] Connecting to 192.168.1.50:1883...... connected!
-[MQTT] Published to suva/SN12345/data (487 bytes)
-```
+    Jetzt das Fenster ohne `bootloader` verstreichen lassen. Auf der VM mit `mosquitto_sub` nach [Broker-Praxis](hands-on-broker.md#4-netzweg-und-sensornachrichten) den echten Empfang prüfen. Erfolgreicher serieller Set-Befehl allein belegt keine Verbindung.
 
-Falls **nicht** – erst Sensor- und Broker-Konfiguration
-sicherstellen, bevor du weiter machst. Die nächste Hands-on-
-Seite (Broker aufsetzen) ist erst sinnvoll, wenn dein ESP32
-bereit ist zu publishen.
+`set_serial` ist **Factory-only**. Keine Rohtextzeilen, `factory_reset` oder neue Seriennummern als Reparaturversuch senden; bei Factory-Zustand/fehlender Kennung Trainer holen. Flashen und Hardwaredefekte übernimmt die Betreuung.
 
-## Schritt 4: WLAN-Stabilität testen
+## 4. Verbindung beobachten
 
-10 Minuten warten. Während du wartest, schaust du alle 60
-Sekunden auf den Serial Monitor:
-
-```bash
-[WiFi] RSSI: -52 dBm, reconnect-count: 0
-[WiFi] RSSI: -54 dBm, reconnect-count: 0
-[WiFi] RSSI: -85 dBm, reconnect-count: 0   ← schwach!
-[WiFi] RSSI: -49 dBm, reconnect-count: 1   ← reconnect
-```
-
-Zähle die `reconnect-count`-Werte. Mehr als 2 pro 10 Minuten
-heisst: das WLAN ist instabil. Trainer informieren, AP-Position
-prüfen.
-
-## Schritt 5: AP-Position evaluieren (im Team)
-
-Im Schulungsraum gibt es typisch **einen** oder **zwei** APs.
-
-**Wenn ein AP pro Team:** der AP steht auf eurem Tisch oder in
-der Nähe. Prüft, ob alle ESPs in Reichweite sind (RSSI >
--70 dBm).
-
-**Wenn ein AP für alle:** der AP muss den **ganzen Raum**
-abdecken. Wenn der ESP am entferntesten Tisch RSSI -85 dBm
-hat, braucht ihr entweder:
-
-- einen zweiten AP (vom Trainer)
-- einen ESP mit externer Antenne (SuvaSense-Board hat eine
-  **onboard** Antenne, also nicht änderbar – das ist die
-  Grenze)
-- den Sensor **näher** am AP platzieren
+Mindestens zehn Minuten während Dokumentation/Coaching beobachten: Anzahl und Zeitabstand eingegangener Nachrichten, Unterbrüche, tatsächliche JSON-Logs und ggf. `system.rssi` festhalten. Es gibt keinen zugesicherten `reconnect-count` und keine garantierten dekorativen Logzeilen. RSSI ist ein Diagnosehinweis, kein universeller Bestehensgrenzwert. Näher am AP oder mit anderem Datenkabel unter Anleitung vergleichen; nicht ungefragt Raum-AP/Kanal umstellen.
 
 ```mermaid
 graph LR
-    AP[AP zentral im Raum]
-    A[ESP Tisch 1<br/>RSSI -45]
-    B[ESP Tisch 5<br/>RSSI -60]
-    C[ESP am Rand<br/>RSSI -82]
-    AP --- A
-    AP --- B
-    AP --- C
+    S[Sensor im 2.4-GHz-WLAN] --> AP[Bestätigter Access Point]
+    AP --> V[Zugewiesene Debian-VM]
+    V --> M[Compose-Broker Port 1883]
 ```
 
-## Schritt 6: Test mit `mosquitto_sub` (Vorbereitung Broker-Hands-on)
+## 5. Diagnose und Selbstcheck
 
-Falls der Mosquitto-Broker schon läuft (vom Trainer
-vorbereitet), kannst du jetzt testen, ob dein ESP32
-ankommt:
+| Letzte erfolgreiche Stufe | Nächste Prüfung |
+|---|---|
+| Kein serieller Zugang | Datenkabel, tatsächlicher Port, Treiber, nur ein Monitor; Trainer |
+| JSON wird gesendet, `get` klappt nicht | Baud/Newline und Bootloader **im** Fenster ausgelöst? |
+| Konfig gesetzt, keine MQTT-Nachricht | Runtime aktiv? VM-Broker mit Toolclient unabhängig prüfen |
+| Broker-Toolclient klappt | Sensorhost ohne URL, Port getrennt, 2.4-GHz-Netz, Prefix/Client-ID prüfen |
+| Schwankender Empfang | Empfangszeiten/Logs/Stromversorgung und Netzweg vergleichen, keine pauschale Fehlerursache behaupten |
+| Hardware-Selbsttest fehlerhaft | Trainer für Gerätetausch/Diagnose; bezeichnete Simulation für Brokerfortschritt |
 
-```bash
-# Auf der Debian-Box mit dem Broker:
-mosquitto_sub -t 'suva/+/data' -v
+DoD: Jede Person kann eine gelesene Einstellung und einen selbst ausgeführten Prüfschritt erklären; mindestens zwei echte oder **als Simulation markierte** Nachrichten sind empfangen. Quelle und Grenzen stehen in U2. Keine Passwörter im Nachweis.
 
-# Du solltest alle 10 Sekunden eine Zeile sehen wie:
-# suva/SN12345/data {"bme680":{"temp":23.4,"hum":51,"press":1013.2,"gas":145.6},...}
-```
-
-Falls **nichts** ankommt: erst Schritt 7.
-
-## Schritt 7: Diagnose-Checkliste bei Problemen
-
-Gehe diese Liste der Reihe nach durch, bis das Problem gefunden ist:
-
-| Schritt | Frage | Wie prüfen? |
-|---|---|---|
-| 1 | Läuft der ESP32? | Serial Monitor zeigt Output? |
-| 2 | Ist das WLAN verbunden? | `RSSI` im Serial Monitor, nicht `reconnect-count: 999` |
-| 3 | Hat der ESP eine IP? | `IP: 192.168.1.X` im Serial Monitor |
-| 4 | Ist der Broker erreichbar? | `ping 192.168.1.50` auf der VM |
-| 5 | Läuft der Broker? | `docker ps \| grep mosquitto` |
-| 6 | Passt das Topic? | Genau `suva/<serial>/data` (kein Tippfehler) |
-| 7 | Passt der Port? | `1883` (nicht 8883 für TLS) |
-| 8 | Wird die Message wirklich gesendet? | `mosquitto_sub -t 'suva/+/data' -v` (zeigt Publishes) |
-
-Wenn nach Schritt 8 immer noch nichts kommt: **Trainer holen**.
-
-## Verifikation
-
-Am Ende dieser Hands-on hast du:
-
-- [ ] Laptop ist im Schulungs-WLAN (2.4 GHz)
-- [ ] ESP32 ist im WLAN und hat eine IP bekommen
-- [ ] Serial Monitor zeigt `RSSI: <Wert> dBm` mit
-      `reconnect-count` ≤ 2
-- [ ] Falls der Broker schon läuft: `mosquitto_sub` zeigt
-      Messages vom ESP
-
-## Was du NICHT machst (heute)
-
-- ❌ Mosquitto installieren/starten – kommt nächste Hands-on
-- ❌ Backend starten – kommt Tag 3
-- ❌ Eigene MQTT-Topics definieren – das macht die Joint-Session
-  mit den AE-Teams
-
-## Häufige Probleme
-
-??? failure "ESP32 verbindet sich nicht mit WLAN"
-    Passwort falsch? SSID exakt gleich (Gross-/Kleinschreibung)?
-    2.4 GHz aktiv? Versuche es mit dem **5-Sekunden-Fenster**-
-    Workflow (Schritt 2).
-
-??? failure "RSSI ist sehr schwach (-80 dBm oder schlechter)"
-    AP zu weit weg. Verschiebe den Sensor näher zum AP, oder
-    platziere einen AP-Sekundär in der Nähe des Sensors.
-
-??? failure "ESP32 verbindet sich, verliert aber nach 30 s die Verbindung"
-    Spannungsversorgung zu schwach (USB-Hub ohne eigenes Netzteil)
-    oder WLAN-Kanal-Überlastung. Versuche andere Kanäle (1, 6, 11).
-
-## Nächster Schritt
-
-Zurück zum [Tagesplan](index.md) → [Hands-on: Broker aufsetzen](hands-on-broker.md).
+**Weiter:** [Broker](hands-on-broker.md) falls noch offen, sonst [U2](schnittstellen.md) → [Checkpoint](checkpoint.md).

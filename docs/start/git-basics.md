@@ -1,148 +1,43 @@
 # Git Basics
 
-## Was ist Git?
+## Was Git speichert – und was nicht
 
-Git merkt sich jede Änderung an deinem Code. Du kannst jederzeit
-zu einer früheren Version zurückkehren. So geht nie Code
-verloren, und alle im Team sehen, was wer wann geändert hat.
+Ein **Repository** ist ein versionierter Ordner. Ein **Commit** speichert ausgewählte Änderungen, ein **Branch** trennt Arbeitslinien. `push` überträgt Commits, `pull` holt und integriert Änderungen. Git schützt nur tatsächlich gespeicherte Stände; es ist keine automatische Sicherung von allem.
 
-## Wichtige Begriffe
+SuvaSense liefert die technische Grundlage. Für diese Woche ist **keine Firmware-/Backendänderung** nötig. Halte den freigegebenen Code standfest; während des Betriebs kein unbesprochenes Update. Private Laufzeitdateien gehören nie in Commits. Den [wirksamen Ignore-Schutz](setup.md#private-laufzeitkonfiguration-vor-dem-ersten-compose-aufruf) prüfst du vor dem Kopieren und ergänzt ihn nur bei Bedarf lokal.
 
-| Begriff | Bedeutung |
-|---------|-----------|
-| Repository | Dein Projektordner mit Git-Versionierung |
-| Commit | Ein gespeicherter Schnappschuss deines Codes |
-| Push | Commits auf GitHub hochladen |
-| Pull | Commits von GitHub herunterladen |
-| Branch | Ein eigener Entwicklungszweig |
-| Merge | Branches zusammenführen |
+## Optional: eigene Ergebnisdateien versionieren
 
-## Grundbefehle
-
-### Status anzeigen
+Du kannst deine tatsächlich angelegten, bereinigten Dokumente in einem **separaten** lokalen Ergebnisrepo versionieren. Eine Kopie im vorhandenen Kursordner genügt ebenfalls. **Laptop, Bash, im bereits erstellten `PE-Ergebnisse`-Ordner:**
 
 ```bash
-git status
+git init
+git switch -c docs/pe-evidence
+git status --short
 ```
 
-Zeigt, welche Dateien geändert wurden.
-
-### Änderungen speichern
+Erst nachdem du `umgebung.md` und `arbeitsnachweis.md` aus den Vorlagen erstellt und auf Geheimnisse geprüft hast:
 
 ```bash
-git add .
-git commit -m "Beschreibung der Änderung"
+git diff
+git add -- umgebung.md arbeitsnachweis.md
+git diff --cached --stat
+git diff --cached
+git commit -m "docs: record VM setup evidence"
 ```
 
-Der Punkt `.` nimmt alle geänderten Dateien. Die Nachricht
-beschreibt, was du gemacht hast.
+Bei neu erstellten Dateien zeigt `git diff` vor dem Stagen noch keinen Inhalt: öffne sie im Editor. `--cached` zeigt die zur Aufnahme ausgewählten Inhalte. **Keine pauschale Aufnahme mit `git add .`**, insbesondere nicht in SuvaSense. Dumps, `.env`, Passwörter, private Screenshots und vollständige Logs bleiben ausserhalb dieser Ablage.
 
-### Auf GitHub hochladen
+## Zusammenarbeit ohne ungewollte Veröffentlichung
 
-```bash
-git push
-```
+Trainer bestätigt Zielrepo, Zugriffsrechte und Kursregeln, **bevor** ihr etwas hochladet. Kein verpflichtender Push/Merge in SuvaSense und kein erfundener Firmware-Featurebranch. Bei einem tatsächlich beauftragten Dokumentations-PR Branch und einzelne geprüfte Dateien verwenden; Mergeverfahren folgt dem jeweiligen Repo.
 
-### Änderungen von anderen holen
+Bei Konflikten oder versehentlich gestagter Konfiguration: nicht pushen, Trainer holen. `git restore --staged -- DATEIPFAD` nimmt eine Datei aus der Auswahl, löscht aber keine Arbeitsdatei. Ein bereits veröffentlichter Zugangswert muss durch die zuständige Person ersetzt werden; ein Löschcommit allein genügt nicht.
 
-```bash
-git pull
-```
+## Selbstcheck
 
-## Feature-Branches
+- Kannst du den Unterschied zwischen Arbeitsdatei, Staging und Commit erklären?
+- Zeigt `git status --short` nur die beabsichtigten Ergebnisse?
+- Hat die Sicherung einen bekannten Ort, und lässt sie sich öffnen?
 
-Im PE-Bootcamp arbeiten wir mit **Feature-Branches**. Jede
-Änderung kommt auf einen eigenen Branch, wird dort fertig
-gemacht, und dann mit `--no-ff` in `master` gemerged.
-
-```bash
-# 1. Branch anlegen
-git checkout -b feat/esp32-initial-flash
-
-# 2. Code ändern, testen
-# ... hier arbeitest du ...
-
-# 3. Änderungen committen
-git add .
-git commit -m "feat(esp32): initial flash + serial config"
-
-# 4. Branch hochladen
-git push -u origin feat/esp32-initial-flash
-
-# 5. Wenn fertig und getestet: in master mergen
-git checkout master
-git pull                              # aktuellen Stand holen
-git merge --no-ff feat/esp32-initial-flash
-git push
-git branch -d feat/esp32-initial-flash  # lokalen Branch löschen
-```
-
-Das `--no-ff` (non-fast-forward) erzwingt einen **Merge-Commit**,
-auch wenn `master` linear weitergegangen wäre. So bleibt im
-Git-Graph sichtbar, **was** wann passiert ist – sehr hilfreich
-beim Debugging.
-
-## Konvention für Branch-Namen
-
-| Prefix | Zweck |
-|--------|-------|
-| `feat/` | Neue Features (z. B. `feat/mqtt-broker-setup`) |
-| `fix/` | Bugfixes (z. B. `fix/wifi-reconnect-loop`) |
-| `docs/` | Doku-Änderungen (z. B. `docs/sensor-pinout-diagram`) |
-| `refactor/` | Code-Refactorings ohne Funktionsänderung |
-| `chore/` | Setup, Tooling, Konfiguration (z. B. `chore/docker-volumes`) |
-
-## Gute Commit-Nachrichten
-
-Schreibe, **was** du geändert hast und **warum** – nicht wie.
-
-!!! tip "Format"
-    Wir nutzen das Conventional-Commit-Schema:
-    `feat(<scope>): <was>` oder `fix(<scope>): <was>`.
-
-=== "Gut :material-check:"
-    ```
-    feat(esp32): serial number aus Flash-Speicher lesen
-    fix(mqtt): reconnect nach WLAN-Ausfall alle 30s
-    docs: README mit Schaltplan ergänzen
-    ```
-
-=== "Schlecht :material-close:"
-    ```
-    Update
-    index.html geändert
-    Fix
-    geht jetzt
-    ```
-
-## Häufige Fehler
-
-??? warning "Ich habe `git push` vergessen"
-    Kein Problem. Mach es einfach jetzt. Besser spät als nie.
-
-??? warning "Ich habe direkt auf `master` committet"
-    Passiert. Für den Bootcamp-Alltag akzeptabel, aber besser ist
-    die Feature-Branch-Variante. Der Trainer zeigt dir, wie du
-    nachträglich einen Feature-Branch erstellst (siehe CoC §4).
-
-??? warning "Merge-Konflikt"
-    Passiert, wenn zwei Personen die gleiche Datei geändert haben.
-    Trainer fragen – das lösen wir gemeinsam.
-
-??? warning "Ich habe versehentlich auf master gepusht, aber dort
-    sind Commits, die auf GitHub fehlen"
-    Kein Problem. `git pull` holt den Stand, dann `git push`.
-
-## Checkliste Git
-
-- [ ] Ich kenne die Befehle `status`, `add`, `commit`, `push`, `pull`
-- [ ] Ich weiss, was ein Branch ist und wie ich einen anlege
-- [ ] Ich weiss, was ein Commit ist
-- [ ] Ich nutze Feature-Branches (nie direkt auf `master` committen)
-- [ ] Ich nutze `--no-ff` beim Merge
-- [ ] Ich kann Merge-Konflikte erkennen und weiss, dass ich Hilfe holen kann
-
-!!! info "Mehr zu Git"
-    Git ist ein grosses Thema. Fürs Bootcamp reichen diese Basics.  
-    Alles Weitere lernst du nach und nach. Für tieferes Wissen: [Pro Git
-    Buch (kostenlos online)](https://git-scm.com/book/de/v2).
+Vertiefung: [Pro Git](https://git-scm.com/book/de/v2). Weiter: [Tag 1](../tag-1/index.md).

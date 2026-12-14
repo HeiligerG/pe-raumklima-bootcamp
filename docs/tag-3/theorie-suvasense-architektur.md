@@ -1,156 +1,61 @@
-# Theorie: SuvaSense-Architektur (warum so?)
+# Theorie: Warum dieser SuvaSense-Aufbau?
 
-## :material-target: Ziel dieses Input-Blocks (15 Min)
+## Ziel am eigenen Beispiel
 
-Du verstehst, **warum** der SuvaSense-Stack **genau so**
-zusammengesetzt ist (Go, Postgres, Mosquitto, MQTT), und wie
-eine **einzelne MQTT-Message** Schritt für Schritt bis in die
-Postgres-DB landet. Nach diesem Block ist die Joint-Session
-am Nachmittag kein Mysterium mehr.
+Du erklärst die vorhandene technische Auswahl und verfolgst danach eine Nachricht in deiner Umgebung. Der Input ist Teil des 30-Minuten-Architektur-/Gegenprobeblocks; du musst keine Alternativplattform installieren.
 
-## Warum diese Tech-Wahl?
+## Technische Auswahl und Grenzen
 
-Jede Komponente ist **nicht zufällig** gewählt. Hier die
-Begründungen:
+| Bestandteil | Nutzen hier | Keine unbelegte Folgerung |
+|---|---|---|
+| Mosquitto | Schlanker verbreiteter MQTT-Broker, Pub/Sub passend zum Sensorstrom | Andere Broker sind nicht grundsätzlich ungeeignet; Zustellgarantien hängen vom konkreten Pfad ab |
+| PostgreSQL | Relationale Verknüpfungen, typisierte Messfelder und JSONB-Rohdaten, SQL-Werkzeuge | Kein pauschales «später nie migrieren» oder «JSONB immer schneller» |
+| Go-Backend | Kompiliertes Binary, MQTT-Ingest und HTTP-API in vorhandener Implementierung | Go hat eine Runtime; keine universelle Grössen-/Startzeitgarantie |
+| Docker/Compose | Dienste getrennt starten, Images/Volumes und Abhängigkeiten gemeinsam beschreiben | Weder automatische Sicherheit noch Datensicherung oder Hochverfügbarkeit |
+| REST im Browser | App muss weder DB noch MQTT verwalten | API-Verfügbarkeit beweist keine aktuelle Sensormessung |
 
-### Mosquitto (MQTT-Broker)
+Alternativen wie andere SQL-Datenbanken, spezialisierte Zeitreihenspeicher, andere Broker oder Programmiersprachen hätten andere Stärken. Im Bootcamp ist der **vorhandene geprüfte Aufbau** die Lernbasis, kein Technologie-Wettbewerb.
 
-| Alternative | Warum nicht? |
-|---|---|
-| RabbitMQ | Overkill, viel komplexer, eigener AMQP-Stack |
-| Redis Pub/Sub | Kein QoS, keine Persistenz, mehr in-memory |
-| HTTP-Polling | Hoher Overhead, kein Push, viele Requests |
-| **Eclipse Mosquitto** ✅ | Standard im IoT, lightweight, sehr einfach |
-
-Mosquitto ist im IoT der **Quasi-Standard**. Eine 10-zeilige
-Docker-Compose, läuft auf einem Raspberry Pi, ist robust.
-
-### PostgreSQL (Datenbank)
-
-| Alternative | Warum nicht? |
-|---|---|
-| MySQL | Ähnlich, aber JSONB ist Postgres besser |
-| MongoDB | Schemalos, aber für strukturierte Daten overkill |
-| InfluxDB / Time-Series | Spezialisiert, aber später Migration komplex |
-| **PostgreSQL 16** ✅ | Robust, JSONB, etabliert, frei |
-
-Postgres ist **die** sichere Wahl für strukturierte Daten mit
-flexiblen JSON-Anteilen. Wenn der Bootcamp-Stack wachsen würde,
-würde man nicht migrieren müssen.
-
-### Go (Backend-Sprache)
-
-| Alternative | Warum nicht? |
-|---|---|
-| Python | Einfacher, aber langsamer, GIL, grössere Container |
-| Node.js | Asynchron, aber für 1-Person-Teams overkill |
-| Java/JVM | Robust, aber schwer, lange Startup-Zeit |
-| **Go** ✅ | Eine Binary, schneller Start, einfache Concurrency |
-
-Go kompiliert zu **einer einzigen Binary** – perfekt für Docker-
-Container. Keine Runtime, kein npm-Äquivalent, keine
-Dependency-Hölle. Das SuvaSense-Backend ist ca. 20 MB gross und
-startet in <100 ms.
-
-### MQTT-Protokoll (statt HTTP)
-
-Bereits in [Tag 2 Theorie: MQTT](../tag-2/theorie-mqtt.md)
-behandelt. Kurz: **Pub/Sub passt besser zu Sensordaten** als
-Request/Response.
-
-## Wie kommt eine Message vom Sensor in die DB?
-
-Schritt für Schritt, vom ESP32 bis zur Postgres-Tabelle:
+## Eine Nachricht Schritt für Schritt
 
 ```mermaid
 sequenceDiagram
-    participant ESP as ESP32
-    participant BRO as Mosquitto-Broker
-    participant BACK as Go-Backend
-    participant DB as Postgres
-
-    ESP->>BRO: PUBLISH suva/SN12345/data
-    Note over ESP: JSON: { bme680: {temp:23.4,...} }
-    BRO->>BACK: notify (subscriber)
-    Note over BACK: Parse JSON
-    Note over BACK: Topic → serial_number
-    Note over BACK: INSERT/UPSERT sensors
-    Note over BACK: INSERT readings (pro sensor_type)
-    BACK->>DB: SQL
-    DB-->>BACK: OK
-    Note over BACK: (HTTP-Antwort nicht relevant, Backend ist nur Subscriber)
+    participant S as Sensor / Simulator
+    participant M as Mosquitto
+    participant B as Backend
+    participant D as PostgreSQL
+    participant A as Browser
+    S->>M: PUBLISH suva/SERIAL/data + JSON
+    M->>B: Nachricht an Abonnement suva/+/data
+    B->>B: Topic / JSON lesen
+    B->>D: sensors UPSERT
+    B->>D: readings INSERT je vorhandenem Typ in Transaktion
+    D-->>B: Schreibresultat
+    A->>B: GET /api/v1/sensors/SERIAL/readings
+    B->>D: Messzeilen lesen / nach Zeit gruppieren
+    B-->>A: items mit PushBundles
 ```
 
-**Konkret im Code:**
+1. Firmware sendet aktivierte initialisierte Sensorobjekte, im aktuellen Publishpfad **QoS 0**. Simulator ist eine eigene bezeichnete Quelle.
+2. Broker verteilt, speichert aber nicht automatisch jeden jemals gesendeten Messwert als Verlauf.
+3. Backend extrahiert Serial aus dem Topic, dekodiert JSON, aktualisiert den Sensor und schreibt pro vorhandenem Typ eine Zeile. Numerisch fehlende Felder können Nullwerte werden; vollständige Testobjekte verwenden.
+4. `recorded_at` stammt aus Transaktionszeit. DB-Schreibpfad ist keine zugesicherte QoS-Deduplizierung.
+5. REST gruppiert Messzeilen gleicher Zeit zu Bundles; AE liest `readings.bme680.temp_c`/`hum_pct`. Die Sensorliste ist ein Objekt mit `items[].serial_number`.
 
-1. **ESP32** ruft `mqtt.publish("suva/SN12345/data", jsonPayload, ...)`.
-2. **Mosquitto** empfängt die Message, leitet sie an alle
-   Subscriber weiter, die `suva/+/data` abonniert haben.
-3. **Backend** (Go-Service) subscribed `suva/+/data`. Für jede
-   Message:
-    - Topic parsen → `serial_number = "SN12345"`
-    - JSON parsen → `bme680: { temp, hum, press, gas }`
-    - **`INSERT INTO sensors` … `ON CONFLICT (serial_number) DO
-      UPDATE`** (Upsert: einfügen oder aktualisieren)
-    - **`INSERT INTO readings` … `ON CONFLICT (sensor_id, sensor_type,
-      recorded_at, device_uptime_s) DO NOTHING`** (Deduplizierung
-      für QoS-1-Redelivery)
-4. **Postgres** speichert die Zeilen in den Tabellen.
+Die Dauer dieses Wegs wird unter realer Last beobachtet, nicht universell in Millisekunden garantiert. [MQTT-Vertrag](../projekt/mqtt-vertrag.md) zeigt die unterschiedlichen Eingabe-/Ausgabeformate.
 
-Diese Sequenz passiert **innerhalb von Millisekunden** nach dem
-MQTT-Publish. Für die AE-Apps ist die DB dann über die
-REST-API abfragbar.
+## Was ein Neustart belegt – und nicht belegt
 
-## Was musst du verstehen?
+Bestehende Daten liegen in PostgreSQL mit Volume und können nach Backendneustart weiter lesbar sein. Während Ausfällen können trotzdem Nachrichten fehlen; QoS 1 beim Backendabonnement und aktivierte Brokerpersistenz sind **keine End-to-End-Nachliefergarantie**. Selbst ein intaktes Volume ersetzt kein externes geprüftes Backup. [Tag 4](../tag-4/index.md) prüft alte Daten, Unterbruch und neue Nachrichten getrennt.
 
-1. **Komponenten sind austauschbar, das Protokoll ist es nicht.**
-   Solange Topic-Format und Payload-Schema stabil bleiben,
-   kann man Backend, DB, Broker einzeln ersetzen.
-2. **Go-Backend ist stateless.** Es hält keine Daten im RAM
-   (ausser kurzen Caches). Nach einem Neustart ist nichts
-   verloren – alle persistenten Daten sind in Postgres.
-3. **Postgres ist die einzige Quelle der Wahrheit.** Wenn der
-   Mosquitto abstürzt und neu startet, gehen nur die Messages
-   verloren, die zwischenzeitlich reingekommen wären. Die DB
-   ist sicher.
-4. **Die AE-Apps sehen die DB nie direkt.** Sie gehen über die
-   REST-API, die vom Backend bereitgestellt wird. Das ist eine
-   bewusste Architektur-Entscheidung (Kontrolle, Rate-Limiting,
-   Auth).
-5. **Idempotenz ist Pflicht.** Jede Operation, die das Backend
-   macht, muss doppelt ausgeführt werden können, ohne Schaden
-   anzurichten. Das ist der `ON CONFLICT` Pattern.
+## Produktionsgrenze und Zuständigkeit
 
-## Was nicht im Bootcamp-Stack ist
+Der gelesene Lernstack bietet keinen fertigen Produktionsschutz mit API-Authentifizierung, TLS, Rate-Limiting, Monitoring oder Hochverfügbarkeit. Er wird ausschliesslich im freigegebenen isolierten Kursnetz genutzt, Netzwerk-/Managementzugriffe beschränkt Trainer. Ein kleiner Backup-/Restore-Lernschritt gehört zum Betrieb, ersetzt aber keine Produktionsstrategie.
 
-- ❌ **Rate-Limiting** – nicht relevant fürs LAN
-- ❌ **Authentifizierung** – Bootcamp-LAN ist isoliert
-- ❌ **TLS** – MQTT über TLS (8883) wäre für Produktion
-- ❌ **Monitoring/Alerting** – kein Prometheus, kein Grafana
-- ❌ **Backup-Strategie** – `pg_dump` würde 30 s dauern, ist
-  out of scope
+PE betreibt die eigene Umgebung; Referenz und AE-Fortschritt bleiben getrennt. API-/App-Mismatch wird an AE-Trainer übergeben, nicht durch neue Backendfunktionen oder Adapter gelöst.
 
-Diese Punkte sind **nächste Schritte** für eine Produktiv-
-Umgebung, aber für den Bootcamp nicht relevant.
+## Selbstcheck und nächster Schritt
 
-## Was als nächstes
+Zeige an deiner Nachricht: Quelle/Topic, Sensorzeile, Messzeilentyp, API-Bundle und Zeitbedeutung. Erkläre, warum API-Onlinezustand und R1-Temperaturstatus verschieden sind. Hakt eine Stufe, verwende die [Diagnose](hands-on-integration.md#hilfe-nach-stufe), nicht einen pauschalen Restart.
 
-Im Hands-on danach:
-
-- [Hands-on: Docker-Stack starten](hands-on-docker-stack.md) –
-  die 4 Services hochfahren, pgAdmin öffnen
-- [Hands-on: Integration](hands-on-integration.md) – End-to-End
-  vom Sensor bis zur DB
-
-In der Joint-Session am Nachmittag zeigen wir den AE-Teams
-diese Sequenz **live** – eine echte Sensor-Message fliegt durch
-den Stack.
-
-## Weiterführend
-
-- [Architektur (Übersicht)](../projekt/architektur.md) – 4
-  Schichten mit Diagramm
-- [MQTT-Vertrag](../projekt/mqtt-vertrag.md) – Topic + Payload
-- [Tag 2 Theorie: MQTT](../tag-2/theorie-mqtt.md) – warum Pub/Sub
-- [Hands-on: Integration](hands-on-integration.md) – der
-  nächste praktische Schritt
+**Weiter:** [Integration und U3](hands-on-integration.md). Übersicht: [Architektur](../projekt/architektur.md), [MQTT](../tag-2/theorie-mqtt.md), [PostgreSQL](theorie-postgres.md).

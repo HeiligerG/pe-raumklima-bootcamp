@@ -1,68 +1,46 @@
-# Tag 5 – 12. August
+# Tag 5 – Demo, Reflexion und Abschluss
 
-## :material-target: Tagesziel
+## Tagesziel und Voraussetzungen
 
-Am Ende des Tages:
+Du zeigst deinen **vorbereiteten eigenen Plattformbeitrag**, erklärst einen belegten Daten-/Betriebsfall und übergibst die Abschlussablage. Heute keine neue Theorie, Installation oder Implementierung. U6/Skript und Ersatzmaterial liegen seit Ende Tag 4 vor, Moderation und Slot sind bestätigt.
 
-- [ ] Die **Plattform-Vorstellung (PV)** durchgeführt (deine
-      Vorstellung der Plattform, was PE gebaut hat)
-- [ ] Die **Projektpräsentation** durchgeführt (5–10 Min
-      gemeinsam mit den AE-Teams)
-- [ ] Das **Abschluss-Video** mit aufgenommen
-- [ ] **Grill Party** mit allen Teilnehmern
+## Ablauf – 390 Minuten im Tagesrahmen
 
-Heute ist der **Abschluss-Tag**. Keine neue Theorie, keine
-Hands-on. Nur **zeigen, was wir gebaut haben**, und **feiern**.
+Diese Belegung ist ein **an die tatsächliche Gruppengrösse anzupassendes Beispiel**. Alle fachlichen und organisatorischen Abschlussblöcke liegen 08:00–16:00; Mittag und beide Pausen bleiben erhalten. Nicht benötigte Demorunden werden zu ruhigen Rückfrage-/Reflexions-/Ablagefenstern, nicht zu neuen Lernaufträgen.
 
-## :material-clock-outline: Ablauf
+| Zeit | Min. Arbeit/Abschluss | Inhalt und Ergebnis |
+|---|---:|---|
+| 08:00–08:15 | 15 | Stand/Slots bestätigen, keine neue aktive API ohne Freigabe |
+| 08:15–09:00 | 45 | Vorbereitete Beiträge am Gerät proben, Lesbarkeit/Ersatzdatei prüfen |
+| 09:00–09:45 | 45 | Mögliches vorbereitetes Demofenster A bei grösserer Gruppe; sonst individuelle Proben/Rückfragen |
+| 09:45–10:00 | – | Pause |
+| 10:00–11:15 | 75 | Beispiel-Hauptdemo: EDB → PE → AE-Einzelbeiträge → fachlicher Abschluss/Fragen |
+| 11:15–12:00 | 45 | Rückfragen, gemeinsame Ergebnisbetrachtung, ggf. weitere vorbereitete Einzelbeiträge |
+| 12:00–13:00 | – | Mittag |
+| 13:00–14:00 | 60 | Individuelle Reflexion und Austausch über eigene Nachweise, keine neue Umsetzung |
+| 14:00–14:15 | 15 | Abschlussablage mit Betreuung öffnen, offene Zuständigkeiten klären |
+| 14:15–14:30 | – | Pause |
+| 14:30–15:15 | 45 | Geordnete Übergabe/Betriebsabschluss nach Trainerentscheidung, Feedback |
+| 15:15–16:00 | 45 | Gemeinsamer organisatorischer Abschluss; freiwillige gesellige Angebote getrennt vom Fachnachweis |
 
-| Zeit | Phase | Inhalt |
-|------|-------|--------|
-| 09:00–10:00 | :material-presentation: PV-Vorstellung | Plattform-Übersicht (von Trainer + PE-Vertreter) |
-| 10:00–10:30 | :material-coffee: Pause | Vorbereitung Projektpräsentation |
-| 10:30–11:30 | :material-presentation: Projektpräsentation | Jedes Team (PE + AE) zeigt 5–10 Min |
-| 11:30–12:00 | :material-video: Abschluss-Video | Alle zusammen, kurze Statements |
-| 12:00–16:00 | :material-party-popper: Grill Party | Entspannen, essen, quatschen |
+## Demozeit nach realer Gruppengrösse
 
-!!! info "Lockerer Tagesplan"
-    Tag 5 ist bewusst **kurz und locker**. Nach 4 Tagen
-    intensivem Bauen ist heute **Zeit für Reflexion und
-    Feiern**. Kein Druck, kein neues Material.
+Moderation rechnet **vor Tag 4** mit echter Anzahl/Dauer: `5 Min. Einstieg + PE-Slot + 5 Min. je AE-Person + 1 Min. je tatsächlichem Wechsel + EDB-Abschluss + 15 Min. Fragen`. Jede PE-/EDB-Person erhält eigenen Anteil; wenn deren Anzahl mehr Zeit braucht, Slots erhöhen, nicht Beiträge unsichtbar machen.
 
-## :material-school: Was lernst du heute?
+**Nur Beispiel:** fünf AE-Personen, ein bestätigter PE-Slot von 5 Minuten mit zwei kurzen eigenen Beiträgen, EDB-Abschluss 5 Minuten, sieben eingeplante Wechsel: `5 + 5 + 25 + 7 + 5 + 15 = 62 Minuten`. Das passt mit 13 Minuten Puffer in 10:00–11:15. Bei zehn AE-Personen reichen diese 75 Minuten nicht: Moderation verteilt bereits vorbereitete Beiträge in Fenster A und nach 11:15 oder passt die Reihenfolge innerhalb des Vormittags an. Keine pauschale «60 Minuten für alle»-Garantie und kein Kürzen individueller AE-Beiträge ohne Planung.
 
-- Eigentlich nichts Neues. Heute ist **Anwendung und Reflexion**.
-- Wie du eine **technische Plattform vor Anderen präsentierst**
-- Was du in der nächsten Woche / im nächsten Bootcamp **anders
-  machen** würdest
+## Schritte, erwartete Ergebnisse und Selbstcheck
 
-## :material-hammer-wrench: Was baust du heute?
+1. In der Probe `demo.md` und Ersatzmaterial **öffnen**, nicht neu erstellen. Erwartet: jeder eigene Beitrag mit tatsächlichem Beleg und passender Zeit.
+2. [Präsentation](praesentation.md) nach bestätigter Reihenfolge durchführen. Erwartet: Quelle/Umgebung/Stand offen benannt, Datenweg verständlich, Betriebslücken nicht verschwiegen.
+3. Frage beantworten oder zuständige Person/nächste Klärung nennen. Kein improvisierter Störtest, kein spontaner Produktivfix vor Publikum.
+4. Eigene Reflexion in [Vorlage](../vorlagen.md#demo-und-reflexion) ergänzen; Arbeits-/Verbindungs-/Betriebsnachweise sichern und mit Betreuung öffnen.
+5. Trainer entscheidet über Weiterbetrieb, Zugangsabschluss und private Sicherungen. Nicht eigenmächtig Dienste/Volumes löschen.
 
-- Deine 5–10 Min **Projektpräsentation** (Vorbereitung am
-  Vorabend, falls nötig)
-- Ein **Statement fürs Abschluss-Video** (30–60 s, vor der Kamera)
+**DoD:** Jede Person hat gezeigt/erklärt, eine Frage bzw. Grenze nachvollziehbar behandelt, individuelle Reflexion und auffindbare Abschlussablage. Eine Aufzeichnung wird als Aufzeichnung benannt. Grillen, Kamera-Statement oder eine Mindestzeit bei einer Feier sind **keine** Abschlusskriterien.
 
-## :material-check-all: Definition of Done
+## Blockadehilfe und Abschlussnachweis
 
-- [ ] PV-Vorstellung besucht (als Zuhörer)
-- [ ] Eigene Projektpräsentation gehalten
-- [ ] Statement fürs Abschluss-Video gegeben
-- [ ] Mindestens eine Stunde Grill Party mitgemacht
-- [ ] **Persönliche Reflexion**: Was habe ich gelernt? Was
-      würde ich anders machen?
+Wenn Live-Technik fehlt, den vorbereiteten lokalen Auszug zeigen: «Dieser Nachweis stammt vom angegebenen Zeitpunkt; live ist diese Stufe gerade nicht erreichbar.» Moderation führt weiter, zuständige PE-/Trainerperson diagnostiziert ausserhalb des Slots. Bei fehlendem Gesamtaufbau die belegte Teilkette und offenen nächsten Schritt erklären, nicht eine Generalprobe behaupten.
 
-## :material-arrow-right: Weiter
-
-- [Präsentation der Plattform](praesentation.md) – dein
-  5–10 Min Slot
-
-## Hinweis für den Tag
-
-!!! tip "Kein Druck"
-    Tag 5 ist ein **gutes Ende** für eine intensive Woche. Wenn
-    du müde bist: chillen, präsentieren, grillen. Nächste Woche
-    ist eine neue Woche.
-
-    Die Projekte, die ihr in der Woche gebaut habt, sind nicht
-    "perfekt" – sie sind **euer** Ergebnis. Zeigt sie so, wie
-    sie sind. Authentizität schlägt Perfektion.
+Nachweis: eigener Demoanteil, tatsächliche Fragen, Reflexion und finale geöffnete Sicherung in `demo.md`. **Nächster Schritt:** an PE-Trainer übergeben; keine neuen Pflichtaufgaben nach Kursende.

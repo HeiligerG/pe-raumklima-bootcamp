@@ -1,232 +1,155 @@
-# Hands-on: Stresstest
+# Hands-on: Betrieb und Wiederanlauf prüfen
 
-## :material-target: Ziel
+## Ziel und Voraussetzungen
 
-Am Ende des Hands-on ist die Plattform **mit 3–5 Sensoren
-parallel** stabil gelaufen (mindestens 30 Min, besser 1 h). Du
-hast die Metriken dokumentiert und kannst am Abend die
-Stabilität in der Live-Demo demonstrieren.
+Nutze 90 Minuten Testpraxis, 30 Minuten Auswertung und den 60-Minuten-Backup-/Gegenprüfungsblock aus dem [Tagesplan](index.md). Benötigt: eigene geprüfte Umgebung, freies angekündigtes Testfenster, getrennte Referenz, zugewiesene Serials und PE-Trainer. U4-EDB-Testfälle dürfen als Bezug dienen; EDB übernimmt keine technische Diagnose.
 
-## :material-clock-outline: Dauer
+Alle `dc`-Befehle: **VM im SuvaSense-Root**, gültige private Konfiguration und [Funktion `dc`](../start/setup.md#sicherer-compose-einstieg-fur-alle-folgenden-tage) in jeder SSH-Shell. Keine Produktionstests/Referenztests ohne Auftrag. Unten steht eine **Anleitung**, kein bereits ausgeführter Lauf.
 
-90 Minuten (theoretisch; je nach Sensor-Anzahl auch länger)
+## 1. Soll und Ausgangszustand erfassen
 
-## :material-book-open-outline: Voraussetzungen
+In [Betriebsvorlage](../vorlagen.md#betriebs-und-testprotokoll) eintragen: Stand, Quellen/Serials, geplantes Intervall, Fenster, Verantwortliche, Abbruch/Rücksetzweg. Eine alte DB-Zeile mit ID/Serial/Wert/Zeit aus Tag 3 als Wiederanlaufvergleich sichern. Freigabe aller aktuell Nutzenden einholen; Referenz darf nicht betroffen sein.
 
-- Docker-Stack läuft (von Tag 3)
-- Mindestens **3 ESP32** mit geflashter SuvaSense-Firmware
-- Theorie-Block: [Stresstest](theorie-stresstest.md) gelesen
-- [Demo-Skript](hands-on-demo-skript.md) überflogen (für den
-  Abend)
-
-## Schritt 1: Mehrere Sensoren vorbereiten
-
-Im Idealfall hast du 3–5 ESPs vom Trainer. Jeder braucht eine
-**eigene Seriennummer** (z. B. `SN12345`, `SN67890`, `DEMO-001`,
-`TEST-01`, `TEST-02`).
-
-Falls du weniger ESPs hast: simuliere die anderen mit
-`mosquitto_pub` (siehe Schritt 2).
-
-## Schritt 2: Test-Sensoren via mosquitto_pub simulieren
-
-Auf der Debian-Box (oder mehrere Terminals/Sessions):
+**VM:**
 
 ```bash
-# In je einem Terminal – simulierte Sensoren
-mosquitto_pub -t suva/SIM-001/data -r -m \
-  '{"bme680":{"temp":22.5,"hum":50,"press":1013,"gas":145}}'
-
-mosquitto_pub -t suva/SIM-002/data -r -m \
-  '{"bme680":{"temp":17.8,"hum":68,"press":1015,"gas":160}}'
-
-mosquitto_pub -t suva/SIM-003/data -r -m \
-  '{"bme680":{"temp":25.3,"hum":42,"press":1010,"gas":130}}'
+dc ps
+sudo docker stats --no-stream
+df -h /
+date -u +%FT%TZ
 ```
 
-**Hinweis:** `-r` setzt `retained = true`, das heisst der Broker
-behält die letzte Message. Für echte Sensoren ist das **falsch**
-(siehe [MQTT-Vertrag](../projekt/mqtt-vertrag.md)), aber für
-Test-Sensoren ist es OK.
-
-## Schritt 3: Subscriber starten (Monitor)
-
-In einem Terminal:
-
-```bash
-# Alle Sensoren beobachten
-mosquitto_sub -t 'suva/+/data' -v
-
-# Du solltest Messages von allen Sensoren sehen, alle 10 s
-# (oder einmalig für retained SIM-Sensoren)
-```
-
-Zähle die Messages pro Minute. Bei 3 echten Sensoren: 3 × 6 = 18
-pro Minute. Plus 3 retained SIM-Sensoren = 3 sofort beim Start.
-
-## Schritt 4: Backend live überwachen
-
-In einem weiteren Terminal:
-
-```bash
-cd ~/SuvaSense
-docker stats
-```
-
-Du siehst eine Live-Tabelle mit RAM/CPU/Netzwerk pro Container.
-**Wichtig zu beobachten:**
-
-- Backend-RAM: < 200 MB (sonst Memory-Leak)
-- Postgres-RAM: < 500 MB
-- CPU: niedrig (Idle: < 5 % pro Container)
-
-In einem weiteren Terminal:
-
-```bash
-docker compose logs -f backend | grep -E "ingest|error"
-```
-
-Du solltest alle 10 s `ingest ok serial=...` sehen.
-
-## Schritt 5: DB-Counts prüfen
-
-In pgAdmin (oder `psql`):
+**pgAdmin Query Tool**, nur zugewiesene Testserials einsetzen:
 
 ```sql
--- Total Messages pro Sensor-Typ
-SELECT s.serial_number, r.sensor_type, COUNT(*) as readings
+SELECT s.serial_number, r.sensor_type, COUNT(*) AS rows,
+       MIN(r.recorded_at) AS oldest, MAX(r.recorded_at) AS newest
 FROM readings r
-JOIN sensors s ON r.sensor_id = s.id
+JOIN sensors s ON s.id = r.sensor_id
+WHERE s.serial_number IN ('PE-A-SIM-001', 'PE-A-SIM-002', 'PE-A-SIM-003')
 GROUP BY s.serial_number, r.sensor_type
 ORDER BY s.serial_number, r.sensor_type;
-
--- Erwartung: Bei 3 echten Sensoren, 30 Min Laufzeit:
--- readings = 3 Sensoren × 6 Messages/Min × 30 Min = 540
--- Plus Redelivery-Schwankungen, also 530-560 ist normal.
 ```
 
-## Schritt 6: Verbindungsabbruch simulieren
+Ergebnis als **Vorher** notieren, bei noch nicht vorhandenen Testserials als 0. Keine erfundene `status`-DB-Spalte abfragen.
 
-**Test:** Was passiert, wenn ein ESP kurz vom Strom getrennt wird?
+## 2. Kontinuierliche Quellen starten
 
-1. Nimm einen ESP aus der Steckdose
-2. Warte 30 Sekunden
-3. Stecke ihn wieder ein
+Vorbereitete echte Sensoren mit eigenen unveränderten Serials verwenden und Quelle notieren. Fehlende Hardware darfst du durch **laufende** Simulatoren ergänzen. Trainer muss Beispielkennungen `PE-A-SIM-001` bis `003` zuvor reservieren; `PE-A` bei anderer Gruppe eindeutig ersetzen. Keine reale Serial zum Einspeisen von Testwerten verwenden.
 
-Beobachte:
-
-- **mosquitto_sub** (Schritt 3): Message-Lücke von ~3 Messages
-- **Backend-Log** (Schritt 4): keine Fehler (ESP war nicht da, ist
-  erwartet)
-- **DB-Counts** (Schritt 5): sobald der ESP zurück ist, sollte
-  der Count wieder steigen
-
-Falls nach dem Wiedereinstecken **keine neuen Messages** kommen:
-
-- Serial Monitor checken – ist die Firmware bereit?
-- WLAN noch verbunden? `RSSI`-Wert sichtbar?
-- Im Notfall: Trainer informieren (Firmware wird vom Trainer konfiguriert)
-
-## Schritt 7: Backend-Restart
-
-**Test:** Plattform bleibt stabil, wenn das Backend kurz weg ist.
-
-1. `docker compose restart backend`
-2. Beobachte:
-   - Andere Services (mosquitto, postgres, pgadmin) laufen weiter
-   - Mosquitto **speichert** die Messages der ESPs im RAM
-   - Wenn Backend zurück ist, holt es die **verpassten Messages** nach
-3. Backend-Log nach Restart: `ingest ok` für die verpassten
-   Messages
-
-!!! tip "Wichtig"
-    Der Mosquitto-Broker ist **persistent** (default `persistence true`).
-    Selbst wenn der Broker neu startet, gehen die noch nicht
-    zugestellten Messages nicht verloren (sie werden in der
-    `mosquitto.db`-Datei gespeichert).
-
-## Schritt 8: REST-API-Last testen (mit den AE-Teams)
-
-Fragt die AE-Teams, ob sie ihre App auf eure API-URL
-umstellen können. Falls ja:
-
-- Mehrere AE-Apps parallel die API abfragen
-- Beobachte: antwortet das Backend weiterhin in < 100 ms?
-
-Falls keine AE-Teams verfügbar (z. B. weil sie selbst Stresstest
-machen): simuliere Last mit `curl`:
+**VM, Bash, separates Terminal** – drei simulierte BME680-Quellen für 180 Zyklen mit zehn Sekunden Pause, also etwas mehr als 30 Minuten einschliesslich Aufrufdauer. Nur eigene freigegebene Umgebung:
 
 ```bash
-# 20 parallele Anfragen
-for i in {1..20}; do
-  curl -s "http://localhost:8080/api/v1/sensors/SN12345/readings?page=1&page_size=10" > /dev/null &
+for cycle in $(seq 1 180); do
+  for serial in PE-A-SIM-001 PE-A-SIM-002 PE-A-SIM-003; do
+    if mosquitto_pub -h 127.0.0.1 -p 1883 -t "suva/$serial/data" \
+      -m '{"bme680":{"temp":23.4,"hum":50,"press":1013.2,"gas":145.6}}'; then
+      printf '%s cycle=%s serial=%s sent\n' "$(date -u +%FT%TZ)" "$cycle" "$serial"
+    else
+      printf '%s serial=%s publish-failed\n' "$(date -u +%FT%TZ)" "$serial" >&2
+    fi
+  done
+  sleep 10
 done
-wait
 ```
 
-## Schritt 9: 30-Min-Laufzeit-Timer starten
+Ohne `-r`, ohne Retain. Erwartet: wiederholte `sent`-Ausgaben; das ist Toolerfolg, noch kein DB-Beweis. Mit Ctrl+C vorzeitig stoppen und tatsächliche Laufdauer/Zyklen dokumentieren. Kein endloser unsichtbarer Hintergrundprozess. Reale und simulierte Quellen dürfen nebeneinander laufen, bleiben aber getrennt bezeichnet.
 
-Falls du den Stresstest richtig durchziehen willst (und nicht
-nur Smoke-Test):
+**VM, anderes Terminal**, eigene simulierte Quellen beobachten:
 
 ```bash
-# Timer starten
-echo "Stresstest gestartet um $(date)" > /tmp/stresstest.log
-date
-echo "Stresstest laeuft 30 Min. Beobachte: docker stats, Backend-Log, pgAdmin"
-echo "Nach 30 Min: DB-Counts pruefen, Snapshot der VM, Demo-Skript finalisieren"
+mosquitto_sub -h 127.0.0.1 -p 1883 -t 'suva/+/data' -v
 ```
 
-Nutze die Zeit für:
-- Andere Aufgaben
-- Oder einfach nur zuschauen, dass alles läuft (didaktisch wertvoll
-  für die AE-Teams: "schaut mal, 30 Min ohne Probleme")
+Mindestens zu Beginn, nach zehn und nach 30 Minuten Empfang und **DB-Zunahme pro Typ** prüfen. Gegenprüfer übernimmt zwischenzeitlich eine eigene Messung/Abfrage. Uptime ist bei diesem BME-only-Simulator nicht enthalten; nichts dazu erfinden.
 
-## Verifikation
+## 3. Laufzeit und kleine API-Prüfung
 
-Am Ende dieser Hands-on hast du:
+Während des 30-Minuten-Laufs auf der VM wiederholt `sudo docker stats --no-stream`, `dc logs --tail=80 backend` und Zeit notieren. DB-Abfrage aus Schritt 1 wiederholen, Differenzen berechnen. Bei exakt 180 erfolgreichen, ingestierten BME-only-Publishes pro Serial wären es **180 zusätzliche BME680-Zeilen je Serial**, insgesamt 540, nicht 540 je Sensor. Beim späteren Unterbruch können Nachrichten fehlen. Echte Sensoren mit mehreren Typen gesondert zählen.
 
-- [ ] Mindestens 3 Sensoren publishen parallel (echt oder
-      simuliert)
-- [ ] Backend-RAM < 200 MB nach 30 Min Laufzeit
-- [ ] DB-Counts entsprechen der Erwartung (Anzahl Messages
-      ≈ Anzahl Publishes)
-- [ ] Backend-Restart überlebt ohne Datenverlust
-- [ ] REST-API antwortet in < 100 ms auch unter Last
-- [ ] Snapshot der VM existiert
-- [ ] `pg_dump` der DB existiert (Backup)
+**VM, Bash**, kleine begrenzte HTTP-Probe auf eine eigene nachgewiesene Serial:
 
-## Häufige Probleme
+```bash
+for request in $(seq 1 10); do
+  curl -sS -o /dev/null -w 'HTTP=%{http_code} total_s=%{time_total}\n' \
+    'http://127.0.0.1:8080/api/v1/sensors/PE-A-SIM-001/readings?page=1&page_size=10'
+  sleep 1
+done
+```
 
-??? failure "Backend-RAM wächst kontinuierlich"
-    Memory-Leak im Backend. Sofort restart
-    (`docker compose restart backend`). Wenn es wiederkommt:
-    Trainer informieren, ist ein bekannter Bugfix nötig.
+Erwartung: 200 bei laufendem Backend; zusätzlich eine normale JSON-Antwort mit Werten lesen. Das misst zehn serielle Requests auf der VM, **keine** Aussage über hunderte parallele Apps. Keine universelle 100-ms-Grenze. Eine angekündigte kleine Parallelprobe ist nur optionale Vertiefung mit Trainer. AE-Tag-4-Teilnahme bleibt freiwillig.
 
-??? failure "Mosquitto loggt 'no subscribers for topic'"
-    Backend ist nicht subscribed. Backend-Container
-    neustarten oder Stack neu starten.
+## 4. Eigene Datenquelle kurz unterbrechen
 
-??? failure "Doppelte Einträge in DB"
-    `ON CONFLICT DO NOTHING` greift nicht. Wahrscheinlich
-    unterschiedliche `device_uptime_s`-Werte. Akzeptabel für
-    Bootcamp, in Produktion härtere Constraint.
+Erst nach Baseline, getrennt vom Laufzeitnachweis: Zeitpunkt notieren. Einen **eigenen** realen Sensor unter Anleitung 30 Sekunden stromlos machen und wieder verbinden; alternativ den eigenen Simulator mit Ctrl+C anhalten und danach neu starten. Quelle, Unterbruch und veränderte Gesamtzykluszahl protokollieren.
 
-??? failure "REST-API antwortet mit 500"
-    Backend-Log zeigt Stacktrace. Häufig: Postgres-Connection
-    verloren. Backend restart.
+Erwartet: Empfangslücke für diese Quelle, andere Quellen arbeiten ggf. weiter. Nach Rückkehr neue Nachrichten **und neue DB-Zeilen/API-Zeitstempel**. Während ausgeschaltetem Sensor sind keine neuen normalen Messungen zu erwarten, kein automatischer `ingest error` vorgeschrieben. Kein Nachholen behaupten. Bleibt die Quelle aus, Host/Port/WLAN/Runtime bzw. Sendeschleife prüfen, nicht direkt den ganzen Stack restarten.
 
-## Nach dem Stresstest
+## 5. Eigenes Backend kontrolliert unterbrechen
 
-1. **Snapshot der Debian-Box** machen (mit Timeshift oder
-   Docker-Volume-Backup)
-2. **`pg_dump`** für Notfall-Backup:
-   ```bash
-   docker compose -f SuvaSense/docker-compose.yml exec postgres \
-     pg_dump -U suvasense suvasense > /tmp/backup.sql
-   ```
-3. **Demo-Skript** finalisieren (siehe nächste Hands-on)
+Trainer/Nutzende informieren und Freigabe bestätigen. Alte DB-Zeile/ID aus Schritt 1 nochmals lesen, neue Empfangs-/DB-Zeit notieren. Laufende Quellen während des Unterbruchs beobachten. **VM, `dc` definiert:**
 
-## Nächster Schritt
+```bash
+date -u +%FT%TZ
+dc stop backend
+sleep 30
+dc start backend
+dc ps
+dc logs --tail=80 backend
+```
 
-Zurück zum [Tagesplan](index.md) → [Hands-on: Demo-Skript](hands-on-demo-skript.md).
+Das ist ein kontrollierter Wiederanlauftest, kein Reparaturreflex. Mosquitto/PostgreSQL bleiben an. Während Backendstop kann MQTT beim Toolsubscriber weiter ankommen, aber der Ingest ist unterbrochen; API fällt aus. Nach Start:
+
+1. `/health` plus Sensorliste/Messwerte erneut lesen.
+2. **Dieselbe alte DB-Zeile** mit ID/Wert noch vorhanden?
+3. Nachweislich **neue** Nachricht nach Start empfangen und gespeichert? `recorded_at` und Count vergleichen.
+4. Unterbruch/Lücke dokumentieren, nicht verlustfreien Nachtransport erwarten. Brokerpersistenz und QoS-1-Abonnement beweisen ihn nicht.
+
+Falls andere Dienste betroffen sind oder Referenzstörung droht: Test abbrechen, zuständige Betreuung holen. Kein Host-/AP-/VM-Neustart als Zusatztest.
+
+## 6. Backup und getrennter Restore
+
+Nur eigene DB mit Trainerfreigabe. Ein Dump kann vertrauliche Mess-/Metadaten enthalten: **privater Ordner auf der VM**, ausserhalb von Checkout und teilbarer Ergebnisablage. Pfad im Betriebsblatt nennen, Dump nicht in Git/Chat hochladen. Trainer bestätigt verfügbaren Platz und Ziel, insbesondere bei bereits vorhandenem Ordner/Backup. Die folgenden Befehle setzen den erfolgreichen Testlauf bis hier voraus; bei fehlender Freigabe/Quelle als offen dokumentieren.
+
+**VM im SuvaSense-Root mit `dc`:**
+
+```bash
+umask 077
+mkdir -p "$HOME/pe-private-backups"
+chmod 700 "$HOME/pe-private-backups"
+BACKUP="$HOME/pe-private-backups/suvasense-$(date -u +%Y%m%dT%H%M%SZ).dump"
+if dc exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$BACKUP"; then
+  test -s "$BACKUP" && dc exec -T postgres pg_restore --list < "$BACKUP"
+else
+  printf '%s\n' 'Dump fehlgeschlagen: hier stoppen und mit Trainer prüfen.' >&2
+fi
+```
+
+`-T` deaktiviert Pseudo-TTY, damit das Binärdump nicht durch Terminalformatierung verändert wird. Nur bei erfolgreichem Dump-Exitstatus und lesbarer Inhaltsliste weiter; eine angelegte Datei allein genügt nicht. Liste belegt Format/Objekte, **noch keinen Restore**. Falls Fehler: Datei als fehlgeschlagen markieren und Ursache klären, nicht überschreiben/veröffentlichen.
+
+Trainer bestätigt einen **noch nicht vorhandenen, eindeutig reservierten DB-Namen**, im Beispiel `pe_restore_a_01`. Restore belastet dieselbe eigene PostgreSQL-Instanz; nur freigegebenes Fenster verwenden. **Nie Name der aktiven DB**, kein `--clean`, kein Löschen bestehender DB:
+
+```bash
+dc exec postgres sh -c 'createdb -U "$POSTGRES_USER" pe_restore_a_01' && \
+  dc exec -T postgres sh -c 'pg_restore --exit-on-error --no-owner --no-privileges -U "$POSTGRES_USER" -d pe_restore_a_01' < "$BACKUP" && \
+  dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d pe_restore_a_01 -c "SELECT sensor_type, COUNT(*) FROM readings GROUP BY sensor_type ORDER BY sensor_type;"'
+```
+
+Erwartet: neue separate DB, Restore ohne Fehler, Tabellen/Counts und gezielt alte ID/Werte aus der Sicherung lesbar. Für Detailvergleich psql auf `pe_restore_a_01` öffnen und die bekannten lesenden SQL-Abfragen verwenden. Nicht die aktuelle aktive Gesamtzahl mit einem früheren Dumpzeitpunkt verwechseln. Existiert Ziel schon, **stoppen**, neuen Namen mit Trainer wählen, nicht leeren.
+
+Erst mit tatsächlichem Restore und Datenvergleich «wiederhergestellt» protokollieren, sonst offen. Ziel-DB nicht in Backendkonfiguration eintragen. Private Sicherung zusätzlich über den genehmigten geschützten Weg kopieren, wenn sie einen VM-/Hostverlust überstehen soll; ein Dump auf derselben VM reicht dafür nicht. Aufbewahrung/Entfernung privater Dumps und Restore-DB nach Kurs durch Trainer festlegen.
+
+## 7. Auswerten und U5 übergeben
+
+| Beobachtung | Nächster gezielter Schritt |
+|---|---|
+| RAM wächst | Verlauf/Last/Logs sichern, Trainerhypothese prüfen; kein automatischer Leakbeweis |
+| MQTT da, DB wächst nicht | Backendstatus/Abonnement, Insertfehler, richtige DB/Serial/Typ prüfen |
+| Count passt nicht | Zeitraum, echte vs. simulierte Quellen, Typenzahl, Sendefehler, Unterbruch prüfen |
+| API 500 / langsam | Status, Zeit, Last und passende Logs/DB prüfen; keine Restartserie |
+| Neue Daten nach Start fehlen | Quelle sendet? Broker empfängt? Ingest/DB getrennt verfolgen |
+| Dump/Restore fehlerhaft | Exitstatus/Format/Platz/Rechte und freie Ziel-DB mit Trainer klären, aktive Daten nicht löschen |
+
+U5 an **PE-Trainer und EDB**: Vorher/Unterbruch/Nachher samt begrenztem Ergebnis erklären, Empfänger öffnet den Stand. Keine universellen Grenzwerte oder «alles verlustfrei»-Sätze. Jede Person zeigt eigene praktische Arbeit. Offene Punkte erhalten Person und nächsten Schritt; dann Simulatoren kontrolliert beenden oder freigegebenen Weiterbetrieb dokumentieren.
+
+**Weiter:** [Demo-Skript und U6](hands-on-demo-skript.md) → [Checkpoint](checkpoint.md).

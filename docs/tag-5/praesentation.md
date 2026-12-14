@@ -1,170 +1,44 @@
 # Präsentation der Plattform
 
-## :material-target: Ziel
+## Dein Auftrag
 
-Du hast am Ende dieser Vorbereitung eine **5–10 Min
-Präsentation**, die das PE-Ergebnis der Woche zeigt:
-die **Plattform**, die ihr gebaut habt, **warum** so, und **was
-du dabei gelernt** hast.
+Zeige den seit Tag 4 vorbereiteten Beitrag nach `demo.md`. Slot und Personenzahl bestätigt die Moderation gemäss [Tagesplan](index.md#demozeit-nach-realer-gruppengrosse). Jede PE-Person erklärt eigene praktische Arbeit. Kein neues Feature oder Live-Störtest heute.
 
-## :material-clock-outline: Dauer
+## Verständlicher roter Faden
 
-5–10 Minuten pro PE-Gruppe. Insgesamt mit allen Teams ca.
-60 Min Präsentationen.
+1. **Nutzen:** «Wir stellen Messwerte für die Raumklima-Anzeige bereit.» EDB erklärt den Bedarf, AE die eigene App; du musst nicht alle Rollen nacherzählen.
+2. **Quelle:** tatsächliches Gerät/Serial oder Simulator und Umgebung nennen. Nur vorhandene Anzahl zeigen, keine drei Geräte behaupten, wenn es eines ist.
+3. **Datenweg:** vorbereitete MQTT-Nachricht → passende DB-Zeile → API-Bundle. Zeige Temperatur/Feuchte und `recorded_at`; erkläre den Unterschied von MQTT- und REST-Feldern.
+4. **Betrieb:** einen tatsächlich protokollierten Vorher-/Unterbruch-/Nachher-Fall aus U5 erklären. Alte Daten erhalten plus neue Werte nach Wiederanlauf ist nicht «alle Nachrichten lückenlos nachgeliefert».
+5. **Eigene Arbeit:** «Ich habe ... selbst geprüft/eingerichtet; diese Ausgabe belegt ...; dabei half ...». Bereitgestellte Firmware/VM und Trainerhilfe ausdrücklich unterscheiden.
+6. **Grenze:** ein offener Punkt mit zuständiger Rolle, keine unbelegten Kapazitäts-/Gesundheits-/Produktionsversprechen.
 
-## :material-account-multiple: Publikum
+Ein [5-Minuten-Beispiel](../tag-4/hands-on-demo-skript.md#2-skript-in-der-vorlage-ausfullen-10-minuten) ist eine Hilfestellung, keine starre Maximaldauer für jede mögliche Gruppe. Folien sind optional, vorhandenes Diagramm und vorbereitete Ansichten genügen.
 
-- Andere PE-Gruppen
-- Alle AE-Teams
-- Trainer (AE + PE)
-- Ggf. Gäste
+## Technik vor dem Slot prüfen
 
-## Aufbau-Vorschlag (8 Min)
+- Strom und Beamer, grosse lesbare Schrift, vorbereitete Tabs/Terminals.
+- Keine privaten `.env`-/Composeinhalte, Passwörter oder unbereinigte Verwaltungslogs sichtbar.
+- Aktive API-Adresse und Quelle sind bestätigt; kein spontaner Wechsel für andere Personen.
+- Ersatzdatei lokal geöffnet, Herkunft/Zeit/Stand klar. Aufzeichnung ist kein Live-Beweis.
+- Moderation kennt Reihenfolge, Dauer und eigene Personenanteile.
 
-### 0:00 – 0:30 | Wer wir sind (30 s)
+## Bei Fragen und Störungen
 
-"Wir sind das PE-Team. Wir haben diese Woche die Plattform
-gebaut, auf der die AE-Apps laufen. Konkret: 4 Docker-Services,
-3 ESP32 mit Sensoren, 1 MQTT-Broker, 1 Postgres-DB."
+| Frage/Situation | Sachliche Antwort/Handlung |
+|---|---|
+| «Woher wissen wir, dass der Sensor jetzt misst?» | Quelle, Zeitpunkt und neuen Empfang/DB-Wert zeigen; alter API-Wert allein genügt nicht |
+| «Kommt bei WLAN-Ausfall alles nach?» | Im aktuellen Firmware-QoS-0-Pfad nicht garantiert; gemessene Lücke aus Protokoll nennen |
+| «Wie viele Sensoren schafft das?» | Nur tatsächlich getestete Anzahl/Dauer/Last nennen, keine theoretischen Hunderte behaupten |
+| «Heisst gut gesunde Luft?» | Nein, R1 ist Temperatur-Bootcampmodell; Feuchte Anzeige, Gas kein CO₂-ppm-Messwert |
+| Live-Demo nicht verfügbar | Vorbereiteten lokalen Nachweis zeigen, Grenze sagen; Moderation führt weiter |
+| Antwort unbekannt | «Das haben wir nicht geprüft; zuständig ist ...» und Klärung notieren |
+| Zeit wird knapp | Vorbereitetes Detail auslassen, belegten Kern und Personenanteile erhalten |
 
-### 0:30 – 2:00 | Was wir gebaut haben (90 s)
+Keine Schuldzuweisung bei App-/API-Problemen. Zuständige PE-/AE-Trainerrollen klären nach dem Slot; andere Apps/Forks bleiben unverändert. Kein ungefragter Stackrestart vor Publikum.
 
-**Live-Demo der Plattform** (von der Tag-4-Demo-Show, ggf. mit
-Backup-Video):
+## Selbstcheck und Abschluss
 
-- Hardware: 3 ESPs auf dem Tisch
-- MQTT: `mosquitto_sub` zeigt Traffic
-- Backend: `curl /health` und `/api/v1/sensors`
-- DB: pgAdmin zeigt die Sensor-Daten
+Jede Person hat eigenen Schritt erklärt, Beleg gezeigt und eine Grenze genannt. Trage tatsächlichen Beitrag, Nachfrage und individuelle Reflexion in [Demo-Vorlage](../vorlagen.md#demo-und-reflexion) ein. Öffne finale Sicherung mit PE-Trainer und kläre Betrieb/private Sicherungen nach Kursende. Neue Implementierungsaufgaben sind nicht Teil dieses Tages.
 
-Nicht alles vorführen – nur das Wesentliche. 90 s reichen für
-einen kurzen Rundgang.
-
-### 2:00 – 4:00 | Architektur-Entscheidungen (2 Min)
-
-**Erkläre, warum ihr das so gebaut habt:**
-
-- **Mosquitto als Broker:** Standard im IoT, leichtgewichtig
-- **Postgres als DB:** Robust, JSONB für flexible Sensordaten
-- **Go als Backend:** Eine Binary, kein Runtime-Overhead
-- **MQTT als Protokoll:** Pub/Sub passt zu Sensordaten
-- **Docker als Container-Plattform:** Reproduzierbar, isoliert
-
-Jede Entscheidung **mit Begründung** (1 Satz pro Punkt).
-
-### 4:00 – 5:30 | Was wir gelernt haben (90 s)
-
-**Persönliche Reflexion**, was die Woche gelehrt hat. Beispiele:
-
-- "Ich habe zum ersten Mal mit MQTT gearbeitet. Das Pub/Sub-
-  Modell ist anders als HTTP, aber für Sensordaten viel
-  passender."
-- "Docker war neu für mich. Jetzt verstehe ich, warum man
-  Container nutzt: Reproduzierbarkeit."
-- "Postgres kann JSONB – das vereinfacht das Schema, weil wir
-  nicht für jeden Sensortyp eine eigene Tabelle brauchen."
-- "Die Joint-Sessions mit den AE-Teams haben gezeigt, wie
-  wichtig klare Schnittstellen sind. Wir haben am Tag 2 die
-  Topic-Form festgelegt – danach lief alles reibungslos."
-
-**Ehrlich sein.** Was war schwer? Was hat nicht funktioniert?
-Was würdet ihr beim nächsten Mal anders machen?
-
-### 5:30 – 6:30 | Demo eines Problems (60 s)
-
-Jede Präsentation lebt von **Ehrlichkeit**. Zeigt ein Problem,
-das ihr hattet, und wie ihr es gelöst habt:
-
-- "Wir hatten das Problem, dass der Mosquitto-Broker beim
-  ersten Restart alle Messages verloren hat. Lösung: in der
-  Config `persistence true` setzen, dann speichert er Messages
-  im RAM zwischen."
-- Oder: "Beim Flashen des ESP32 haben wir gemerkt, dass die
-  I2C-Adresse des BME680 manchmal 0x77, manchmal 0x76 ist.
-  Lösung: I2C-Scanner-Sketch."
-
-### 6:30 – 7:00 | Ausblick (30 s)
-
-"Was kommt als nächstes? Wenn wir eine zweite Iteration
-machen würden, würden wir..."
-
-- TLS / Auth einbauen (für Produktion)
-- Mehr Sensortypen (z. B. externe CO2-Sensoren)
-- OTA-Updates für die ESP32-Firmware
-- Skalierung auf 100+ Sensoren
-
-### 7:00 – 8:00 | Fragen (60 s)
-
-Offene Fragen aus dem Publikum. Falls keine: kurz "Danke" und
-nächste Präsentation.
-
-## Material-Vorbereitung
-
-### Technik
-
-- [ ] Laptop mit Strom (Akku hält 1+ h, aber sicher ist sicher)
-- [ ] Beamer getestet (Auflösung passt, kein Mirroring-Lag)
-- [ ] Terminal-Fenster sichtbar vorbereitet (Tabs offen,
-    Schrift gross)
-- [ ] pgAdmin im zweiten Tab
-- [ ] `mosquitto_sub` im dritten Tab
-- [ ] Backup-Video auf dem Desktop (falls Live crasht)
-
-### Inhalt
-
-- [ ] 3–5 Stichwortkarten mit den 8 Phasen
-- [ ] Eine Folie oder ein Diagramm der Architektur
-    (siehe [Architektur](../projekt/architektur.md))
-- [ ] Eine Folie mit den **3 wichtigsten Learnings**
-
-## Häufige Probleme
-
-??? failure "Live-Demo crasht"
-    Backup-Video zeigen. Mit den Worten: "Gestern Abend hat das
-    noch funktioniert, jetzt leider nicht. Hier ist ein
-    Backup-Video von gestern." Niemand wird dich dafür
-    verurteilen.
-
-??? failure "Du weisst die Antwort auf eine Frage nicht"
-    Ehrlich sein: "Gute Frage, das müsste ich nachschauen." oder
-    "Das weiss ich nicht, vielleicht kann der Trainer
-    weiterhelfen." Niemand erwartet, dass du alles weisst.
-
-??? failure "Du gehst über die Zeit"
-    Lieber eine Phase überspringen als überziehen. 5 Min sind
-    besser als 12 Min.
-
-??? failure "Du redest zu technisch"
-    Denk dran: das Publikum sind AE-Lernende und Trainer, nicht
-    andere PE-Profis. MQTT-Topics, JSON-Schemata, Docker-Images
-    – das kennen die nicht. Erkläre Konzepte, nicht Details.
-
-## Was du NICHT tust
-
-- ❌ **Nicht über die Zeit gehen.** 5–10 Min sind das Maximum.
-- ❌ **Nicht alle Features zeigen.** Lieber 2–3 Highlights, gut
-  erklärt, als 10 Features halbherzig.
-- ❌ **Nicht die AE-Apps kritisieren.** Du lieferst die
-  Plattform, sie bauen die Apps. Wenn die App nicht geht, ist
-  das ein gemeinsames Debug-Problem.
-- ❌ **Nicht improvisieren bei Problemen.** Backup-Video zeigen,
-  "Lass uns nach der Show schauen."
-
-## Verifikation
-
-Am Ende deiner Präsentations-Vorbereitung hast du:
-
-- [ ] 8 Phasen geplant mit Zeiten
-- [ ] Stichwortkarten vorbereitet
-- [ ] Architektur-Folie / Diagramm fertig
-- [ ] 3 persönliche Learnings aufgeschrieben
-- [ ] 1 konkretes Problem + Lösung vorbereitet
-- [ ] Probe-Präsentation gehalten (alleine oder im Team)
-- [ ] Backup-Video auf dem Desktop
-- [ ] Fragen vorbereitet, die **du** dem Publikum stellen
-  könntest (falls keine Fragen kommen)
-
-## Nächster Schritt
-
-Zurück zum [Tagesplan](index.md). Viel Erfolg bei der
-Präsentation!
+**Weiter:** [Tagesabschluss](index.md#blockadehilfe-und-abschlussnachweis).

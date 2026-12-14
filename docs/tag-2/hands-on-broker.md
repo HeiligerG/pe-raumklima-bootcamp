@@ -1,216 +1,118 @@
-# Hands-on: MQTT-Broker aufsetzen
+# Hands-on: Compose-Broker starten
 
-## :material-target: Ziel
+## Ziel und Voraussetzungen
 
-Am Ende des Hands-on läuft auf der **Debian-Desktop-Box** ein
-**Mosquitto-Broker**, der von den ESP32-Sensoren im LAN
-erreichbar ist. Du kannst mit `mosquitto_pub` und
-`mosquitto_sub` testen.
+In etwa 90 Minuten startest du nur Mosquitto aus dem vorhandenen Stack und prüfst Publish/Subscribe; Sensorbeobachtung folgt im Nachmittagsblock. VM-Zugang, Docker/Compose, Checkout, freigegebenes isoliertes Netz und **gültige private `Backend/.env`** sind nötig. [Setup](../start/setup.md#private-laufzeitkonfiguration-vor-dem-ersten-compose-aufruf) vollständig bearbeiten, **bevor** du irgendeinen Compose-Befehl nutzt.
 
-## :material-clock-outline: Dauer
+## 1. Richtigen Ort und Konflikte prüfen
 
-90 Minuten (inkl. Test mit echten Sensoren, falls verfügbar)
-
-## :material-book-open-outline: Voraussetzungen
-
-- Debian-Box läuft (vom Trainer bereitgestellt)
-- Du bist per SSH auf der Box eingeloggt
-- Theorie-Block: [MQTT](theorie-mqtt.md) gelesen
-
-## Schritt 1: Mosquitto installieren
-
-Auf der VM (per SSH):
+**VM, SSH, im bereitgestellten SuvaSense-Root:**
 
 ```bash
-# System aktualisieren
-sudo apt update
-
-# Mosquitto installieren (Broker + Clients)
-sudo apt install -y mosquitto mosquitto-clients
-
-# Version prüfen
-mosquitto -h
-mosquitto_pub --help | head -5
+pwd
+git rev-parse --short HEAD
+sudo docker ps --format 'table {{.Names}}\t{{.Ports}}\t{{.Status}}'
+sudo ss -ltnp '( sport = :1883 or sport = :9001 )'
+systemctl is-active mosquitto
+systemctl is-enabled mosquitto
 ```
 
-Die Installation erstellt automatisch einen systemd-Service.
+`inactive`, `disabled` oder «Unit ... not found» können bei nicht installiertem nativen Broker erwartet sein; das ist **kein Installationsauftrag**. Freie Ports oder bereits der bestätigte eigene Compose-Broker sind das Ziel. Existiert ein anderer Container/native Dienst, zuerst Eigentümer/Umgebung ermitteln. Nichts ungefragt beenden.
 
-## Schritt 2: Minimale Konfiguration
-
-Die Default-Konfiguration ist sicher, aber für den Bootcamp
-etwas restriktiv. Eigene Config anlegen:
+**Nur wenn ein bestätigter nativer Altbroker auf dieser eigenen VM ersetzt werden darf:** Vorher Status/Konfigurationsort und Freigabe notieren. Dann auf der VM:
 
 ```bash
-sudo nano /etc/mosquitto/conf.d/bootcamp.conf
+sudo systemctl stop mosquitto
+sudo systemctl disable mosquitto
+sudo ss -ltnp '( sport = :1883 or sport = :9001 )'
 ```
 
-Inhalt:
+Erwartet: Port frei und nativer Autostart deaktiviert. Konfiguration nicht löschen. Ist Port weiter belegt, Prozess mit Trainer identifizieren, nicht «kill auf Verdacht». Wenn stattdessen schon derselbe eigene Compose-Broker läuft, weiterverwenden. Keine zweite Brokerinstallation; `mosquitto-clients` auf der VM liefert nur Tools.
 
-```conf
-# Standard-Listener auf Port 1883 für alle Interfaces
-listener 1883 0.0.0.0
-allow_anonymous true
+## 2. Konfiguration vor jedem Aufruf sichern, nur Broker starten
 
-# Persistenz aus (reicht für Bootcamp, spart Disk-I/O)
-persistence false
-
-# Log nur Warnings und höher (default ist "information" = sehr gesprächig)
-log_type warning
-log_type error
-
-# Logging-Destination: stdout (Docker-kompatibel) und Syslog
-log_dest stdout
-log_dest syslog
-```
-
-!!! tip "Speichern in nano"
-    `Ctrl+O` → Enter (speichern) → `Ctrl+X` (beenden).
-
-## Schritt 3: Service starten und prüfen
+Definiere in dieser VM-Shell die [Funktion `dc`](../start/setup.md#sicherer-compose-einstieg-fur-alle-folgenden-tage). Sie prüft **auch vor Status-/Log-/exec-Aufrufen** Dateibestand und Compose-Modell. Gültige private Werte sind schon vorher mit Trainer geprüft; Modellvalidierung allein reicht nicht.
 
 ```bash
-# Service neu starten
-sudo systemctl restart mosquitto
-sudo systemctl status mosquitto
-
-# Sollte zeigen: active (running)
-# Mit 'q' raus aus dem Status-Viewer
+dc config --quiet
+dc up -d mosquitto
+dc ps mosquitto
+dc logs --tail=50 mosquitto
 ```
 
-Test, ob der Broker auf Port 1883 hört:
+Erwartet: `mosquitto` läuft und veröffentlicht 1883/9001, übrige Dienste sind noch nicht gestartet. Aktuelle `mosquitto.conf` wird read-only eingebunden; sie erlaubt anonymen Zugriff, aktiviert Persistenz und loggt nach stdout. **Nicht** durch eine neu erfundene native Konfiguration ersetzen. Dies ist nur für das freigegebene isolierte Kursnetz; Trainer begrenzt Zugriff, keine Internetfreigabe.
+
+## 3. Jede Person testet Pub/Sub
+
+Auf der **VM** in zwei SSH-Terminals. Falls Clients fehlen: `sudo apt install mosquitto-clients` nach Paketfreigabe; **nicht** `mosquitto` installieren.
+
+Terminal A, Subscriber (den Namespace `PE-A` vom Trainer eindeutig zuweisen lassen):
 
 ```bash
-sudo ss -tlnp | grep 1883
-# Sollte zeigen: LISTEN 0  100  *:1883  *:*  users:(("mosquitto",...))
+mosquitto_sub -h 127.0.0.1 -p 1883 -t 'test/PE-A/#' -v
 ```
 
-## Schritt 4: Erste Test-Messages
-
-In **zwei** SSH-Sessions auf der VM (oder einem Terminal + einer
-zweiten SSH-Session):
-
-**Session 1: Subscriber**
+Terminal B, Publisher:
 
 ```bash
-mosquitto_sub -t 'test/#' -v
+mosquitto_pub -h 127.0.0.1 -p 1883 -t 'test/PE-A/hello' -m 'Funktioniert!'
 ```
 
-(Subscripe auf alles unter `test/`.)
+Erwartet in A:
 
-**Session 2: Publisher**
+```text
+test/PE-A/hello Funktioniert!
+```
+
+`-h` bezeichnet Host, `-p` Port, `-t` Topic, `-m` Nachricht, `-v` zeigt Topic plus Payload. Der Subscriber bleibt bis Ctrl+C offen. **Rollen wechseln**, eigenen Text schicken und erklären. Das `test/`-Topic wird später nicht vom Backend abonniert.
+
+Wenn du einen Toolclient **im Brokercontainer** nutzen willst, erfolgt der Aufruf aus der VM im Root mit definiertem `dc`:
 
 ```bash
-mosquitto_pub -t test/hello -m 'Funktioniert!'
+dc exec mosquitto mosquitto_sub -h 127.0.0.1 -p 1883 -t 'test/PE-A/#' -v
 ```
 
-Du solltest in Session 1 sehen:
+Hier ist `127.0.0.1` der **Brokercontainer selbst**. Das ist keine zusätzliche Brokerinstallation.
 
-```
-test/hello Funktioniert!
-```
+## 4. Netzweg und Sensornachrichten
 
-!!! success "Wenn du das siehst, läuft der Broker"
-    Herzlichen Glückwunsch. Dein Mosquitto-Broker ist
-    funktionsfähig.
+Auf einem **zweiten Laptop** mit vorhandenem MQTT-Client denselben Test gegen die **zugewiesene VM-Adresse** wiederholen: Host im Tool/`-h` ist die VM, nicht Laptop-`localhost`. Bei fehlendem Laptopclient kann Trainer die Gegenprobe mit einem vorbereiteten Client machen; PE bedient und erklärt selbst. Portfreigabe/Clientisolation gezielt prüfen lassen.
 
-## Schritt 5: Test mit echten ESP32-Daten (falls verfügbar)
-
-Falls du schon einen ESP32 mit der SuvaSense-Firmware geflasht
-hast, sollte er nach WLAN-Verbindung automatisch auf
-`suva/<serial>/data` publishen.
-
-Im Subscriber:
+Nun [Sensor unter Anleitung konfigurieren](hands-on-netzwerk.md#3-sensorverbindung-unter-anleitung-prufen-und-anpassen). Auf der **VM** beobachten:
 
 ```bash
-mosquitto_sub -t 'suva/+/data' -v
-
-# Du solltest alle 10 Sekunden eine Zeile sehen:
-# suva/SN12345/data {"bme680":{"temp":23.4,"hum":51,"press":1013.2,"gas":145.6}}
+mosquitto_sub -h 127.0.0.1 -p 1883 -t 'suva/+/data' -v
 ```
 
-Falls **nichts** ankommt: zurück zur
-[Diagnose-Checkliste in Hands-on Netzwerk](hands-on-netzwerk.md#schritt-7-diagnose-checkliste-bei-problemen).
+Erwartet: Nachrichten des zugewiesenen Sensors im gelesenen Intervall, keine bestimmten erfundenen Logtexte. Mindestens zwei Empfangszeiten notieren. Temperatur/Feuchte im `bme680`-Objekt finden, Quelle als real markieren. Keine Backend-/API-Ausgabe verlangen.
 
-## Schritt 6: Sicherheits-Check
+## 5. Rückfall ohne echte Hardware
 
-Der Broker ist aktuell **komplett offen** (`allow_anonymous
-true`, kein Passwort). Für den Bootcamp akzeptabel (im LAN
-isoliert), für Produktion **nicht**.
-
-Für den Bootcamp:
-
-- [ ] Broker läuft auf Port 1883
-- [ ] `allow_anonymous true` (jeder im LAN darf publishen und
-      subscriben)
-- [ ] Logging auf `warning` (nicht zu viel Output)
-- [ ] Service ist `enabled` (startet nach Reboot automatisch)
+Trainer reserviert eine **freie Testserial**, z. B. `PE-A-TEST-001`; niemals reale Sensorserial verwenden. **VM, zwei Terminals:** Subscriber wie oben offen lassen, dann zwei vollständige **simulierte** Nachrichten schicken:
 
 ```bash
-# Auto-Start prüfen
-sudo systemctl is-enabled mosquitto
-# Sollte zeigen: enabled
+mosquitto_pub -h 127.0.0.1 -p 1883 -t 'suva/PE-A-TEST-001/data' \
+  -m '{"bme680":{"temp":23.4,"hum":50,"press":1013.2,"gas":145.6}}'
+sleep 10
+mosquitto_pub -h 127.0.0.1 -p 1883 -t 'suva/PE-A-TEST-001/data' \
+  -m '{"bme680":{"temp":23.5,"hum":50,"press":1013.2,"gas":145.6}}'
 ```
 
-## Schritt 7: Mehrere Sensoren parallel testen (Stresstest light)
+Ohne `-r`, ohne Retain. Erwartet: zwei Zeilen mit identischem Topic und unterschiedlichen Temperaturwerten, rund zehn Sekunden Abstand. Das beweist Broker/Toolclient, nicht Hardware. [U2-Vorlage](../vorlagen.md#verbindungspaket-und-ubergabe) entsprechend beschriften.
 
-Falls ihr mehrere ESPs habt, lasst sie alle parallel laufen
-und beobachtet mit `mosquitto_sub`:
+## Hilfe nach letzter erfolgreicher Stufe
 
-```bash
-mosquitto_sub -t 'suva/+/data' -v
+| Beobachtung | Nächster begrenzter Check |
+|---|---|
+| env-Datei fehlt/Modell ungültig | Private Vorlage und Verzeichnis mit Trainer prüfen; kein leeres Provisorium |
+| Port belegt | `ss`/Containerliste und Eigentümer prüfen; nur bestätigten Altbroker stoppen |
+| VM-Toolclient bekommt «refused» | `dc ps mosquitto`, dann Logs und Portmapping prüfen |
+| VM klappt, anderer Laptop nicht | Ziel-IP, Router/Clientisolation und gezielte Firewallregel mit Trainer; Firewall nicht abschalten |
+| Toolclient klappt, Sensor nicht | Firmwarehost **ohne URL**, Port, WLAN und tatsächliche Serialantworten prüfen |
+| Subscriber bleibt leer | Exaktes Topic, gleicher Broker, Subscriber **vor** Publish gestartet? Ohne Retain kein alter Verlauf |
 
-# Zähle die Messages pro Minute
-# 3 Sensoren → 3 × 6 = 18 Messages pro Minute (alle 10 s)
-# 6 Sensoren → 6 × 6 = 36 Messages pro Minute
-```
+Nicht jeder Fehler ist WLAN oder QoS. Ausgabe lesen und Hypothese prüfen, erst danach gezielte Massnahme. Bei Unsicherheit nach [Hilfestufen](../start/arbeitsweise.md#hilfe-bei-blockaden) Trainer holen.
 
-Wenn Messages **ausbleiben** oder **deutlich langsamer** als
-erwartet kommen: einer der Sensoren hat ein WLAN-Problem.
+## Nachweis / nächster Schritt
 
-## Schritt 8: Snapshot der VM
-
-Wenn alles läuft: **Snapshot machen** (mit **Timeshift** oder
-einem Docker-Volume-Backup), damit du bei Problemen morgen
-in 10 Sekunden zum frischen Stand zurückrollen kannst.
-
-## Verifikation
-
-Am Ende dieser Hands-on hast du:
-
-- [ ] Mosquitto läuft als systemd-Service
-- [ ] `mosquitto_sub` zeigt Messages von `mosquitto_pub` an
-- [ ] `mosquitto_sub` zeigt Messages von echten ESP32 (falls vorhanden)
-- [ ] Service ist `enabled` (startet nach Reboot)
-- [ ] VM-Snapshot existiert
-- [ ] Du weisst, wie du den Broker stoppst (`sudo systemctl stop mosquitto`)
-
-## Häufige Probleme
-
-??? failure "Port 1883 ist nicht in `ss`-Output"
-    Mosquitto läuft nicht. `sudo systemctl status mosquitto`
-    zeigt den Fehler. Häufig: Syntaxfehler in `bootcamp.conf`.
-
-??? failure "Connection refused beim Subscriber"
-    Firewall? `sudo iptables -L` sollte leer sein (oder ACCEPT
-    für Port 1883). Häufig: UFW aktiv → `sudo ufw allow 1883`.
-
-??? failure "Publisher sieht Messages, aber Subscriber nicht"
-    Auf dem falschen Topic subscribed? Oder QoS-Mismatch? Mit
-    `-v` und `-t` exakt prüfen.
-
-??? failure "Broker läuft, aber ESP32 connected nicht"
-    Hat der ESP32 die **richtige Broker-IP**? Im Serial Monitor
-    schauen, was als `mqtt_server` konfiguriert ist. Wenn dort
-    `localhost` steht → das geht **nur** wenn der ESP32 selbst
-    der Broker ist. Für unseren Fall: `tcp://<vm-ip>:1883`.
-
-## Was du NICHT machst (heute)
-
-- ❌ TLS / Authentifizierung – out of scope für Bootcamp
-- ❌ Backend-Integration – kommt Tag 3 (Docker-Stack)
-- ❌ Persistenz / QoS 2 – nicht nötig
-
-## Nächster Schritt
-
-Zurück zum [Tagesplan](index.md) → [Schnittstellen klären](schnittstellen.md)
-(13:00–15:00, Joint-Session mit AE-Teams).
+Jede Person zeigt selbst Pub/Sub und erklärt die Adresswahl. Halte Brokerzustand, Quellen, zwei Nachrichten und Grenzen fest; keine Geheimnisse. Broker läuft für Tag 3 weiter, kein nativer Parallelpfad. **Weiter:** [U2 übergeben](schnittstellen.md) → [Checkpoint](checkpoint.md).

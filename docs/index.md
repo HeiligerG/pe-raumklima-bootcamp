@@ -1,96 +1,42 @@
----
-hide:
-  - navigation
-  - toc
----
-
 # PE Raumklima Bootcamp
 
-Willkommen zum IT-Bootcamp! In dieser Woche baust du die **Plattform**,
-auf der die Applikationsentwickler ihre Raumklima-App aufsetzen.
-
-## Was wird gebaut?
-
-Eine **Sensor-Plattform** für Lernräume: ESP32-Mikrocontroller mit
-drei Sensoren (Temperatur/Feuchte, Bewegung, Licht), die ihre
-Daten über MQTT an ein Go-Backend senden, das sie in Postgres
-persistiert und als REST-API bereitstellt.
+In fünf Tagen übernimmst du eine bereitgestellte **Debian-VM**, betreibst darin die Sensorplattform und zeigst den Weg einer Nachricht bis zur REST-API. Linux, Netzwerk, MQTT, Docker und PostgreSQL lernst du Schritt für Schritt am vorhandenen SuvaSense-Projekt. Vorkenntnisse sind nicht erforderlich.
 
 ```mermaid
 graph LR
-    A[ESP32 + Sensoren] -->|MQTT suva/serial/data| B[Mosquitto Broker]
-    B -->|subscribe| C[SuvaSense-Backend]
-    C -->|INSERT| D[Postgres]
-    C -->|REST API| E[AE Web-App]
+    S[Vorbereiteter Sensor oder Simulator] -->|MQTT| M[Mosquitto]
+    M --> B[Go-Backend]
+    B --> D[(PostgreSQL)]
+    B -->|REST| A[AE-Web-App]
 ```
 
-## Was du in dieser Woche lernst
+## Hier anfangen
 
-- :material-chip: **ESP32** – Sensoren am I2C-Bus ansprechen (Firmware ist bereits geflasht)
-- :material-wifi: **MQTT** – Topic-Schema, QoS, Publish/Subscribe verstehen
-- :material-server-network: **Netzwerk & WLAN** – IPs, Subnets, AP-Auswahl im Schulungsraum
-- :material-docker: **Docker** – Container, Images, docker-compose lesen und anpassen
-- :material-database: **PostgreSQL** – relationale DB, JSONB, pgAdmin
-- :material-cog-outline: **Integration** – Sensor → Broker → Backend → DB End-to-End
-- :material-bug: **Fehlerdiagnose** – `mosquitto_sub`, `docker logs`, pgAdmin als Werkzeuge
+1. [Willkommen](start/willkommen.md) und [Arbeitsweise](start/arbeitsweise.md) lesen.
+2. [Setup](start/setup.md) zusammen mit [Tag 1](tag-1/index.md) durchführen, nicht am Vorabend.
+3. [Vorlagen](vorlagen.md) lokal kopieren und während der Arbeit ausfüllen.
+4. Pro Tag die Hands-on-Seiten in der angegebenen Reihenfolge bearbeiten und das Ergebnis im Checkpoint **zeigen und erklären**.
 
-## Ziel der Woche
+| Tag | Dein konkretes Ergebnis | Einstieg |
+|---|---|---|
+| 1 | Eigener SSH-Zugang, Umgebungsblatt, geprüfte Werkzeuge | [Debian übernehmen](tag-1/index.md) |
+| 2 | Broker im Container, beobachtete Nachricht, U2 | [MQTT anwenden](tag-2/index.md) |
+| 3 | Stack, DB, Ingest, REST und zweiter Laptop nachgewiesen, U3 | [Datenweg integrieren](tag-3/index.md) |
+| 4 | Laufzeit-, Ausfall- und Wiederanlaufprotokoll U5, Demo-Paket U6 | [Betrieb prüfen](tag-4/index.md) |
+| 5 | Eigener Plattformbeitrag, Fragen, Reflexion und Abschlussablage | [Demo und Abschluss](tag-5/index.md) |
 
-Am Ende der Woche hast du:
+## Ein Produkt, eigenständige Lernwege
 
-- [ ] Sensoren (ESP32 mit SuvaSense-Firmware) vorbereitet
-- [ ] Eine Debian-Desktop-Box für die Infrastruktur aufgesetzt
-- [ ] Den SuvaSense-Docker-Stack (Backend, Mosquitto, Postgres, pgAdmin) gestartet
-- [ ] Den MQTT-Broker für die AE-Lernenden erreichbar gemacht
-- [ ] Sensor-Messages end-to-end getestet (ESP → Broker → Backend → DB)
-- [ ] Einen Stresstest mit mehreren Sensoren gefahren
-- [ ] An der gemeinsamen Demo mit den AE-Teams mitgewirkt
+EDB untersucht den Bedarf und prüft fachliche Erwartungen. Jede AE-Person baut ihre eigene Web-App. PE betreibt die eigene Lernplattform; Trainer sichern AE mit einer **getrennten Referenz** und Dateidaten ab. Es gibt keine zusätzlichen verpflichtenden AE-Sitzungen und kein Pflicht-Demoevent an Tag 4.
 
-## Vorkenntnisse
+**Zeit:** täglich 08:00–16:00, Mittag 12:00–13:00, Pausen 09:45–10:00 und 14:15–14:30: **390 Arbeitsminuten**, einschliesslich Inputs, Nachweisen und Reserve. Keine Abendaufgaben.
 
-- Linux-Grundlagen (Shell-Befehle wie `cd`, `ls`, `cat`)
-- Netzwerk-Grundlagen (IP-Adresse, WLAN)
-- Optional: erste Erfahrung mit einem der Bereiche (ESP32, Docker,
-  Postgres, MQTT) – nicht zwingend
+## Schnellzugriff
 
-!!! tip "Schwierigkeiten mit Theorie?"
-    Wir wissen, dass Theorie oft schwerer ist als Hands-on. Deshalb
-    ist die Doku **konkret und SuvaSense-spezifisch** aufgebaut: kein
-    "MQTT ist ein leichtgewichtiges Protokoll" – sondern "wir publishen
-    auf `suva/<serial>/data` mit QoS 1, weil…". Theorie kommt immer
-    direkt vor dem Hands-on, damit du verstehst, **warum** du tust,
-    was du tust.
+- [Projektauftrag](projekt/ueberblick.md) · [Architektur](projekt/architektur.md) · [Sensorreferenz](projekt/sensoren.md)
+- [MQTT-Vertrag und Feldzuordnung](projekt/mqtt-vertrag.md)
+- [Übergaben U0–U6](zusammenarbeit.md) · [kopierbare Ergebnisvorlagen](vorlagen.md)
+- [Vorbereitung für Trainer](start/vorbereitung.md) · [Ausführungsentscheidung](adr/0001-lernplattform.md) · [Changelog](changelog.md)
 
-## Ablaufmodell
-
-Jeder Tag folgt dem gleichen Rhythmus (mit kleinen Variationen):
-
-```mermaid
-graph LR
-    A[Input/Theorie] --> B[Hands-on]
-    B --> C[Integration mit AE]
-    C --> D[Checkpoint]
-```
-
-| Phase | Dauer | Was passiert? |
-|-------|-------|---------------|
-| :material-book-open-outline: Input/Theorie | 45–60 Min. | Neues Wissen mit SuvaSense-Bezug |
-| :material-hammer-wrench: Hands-on | 1.5–2 Std. | Anwenden: installieren, konfigurieren, testen |
-| :material-handshake: Joint-Session | 90 Min. | Mit AE-Teams Datenvertrag klären / live integrieren |
-| :material-clipboard-check-outline: Checkpoint | 45 Min. | Tagesabschluss, was läuft, was nicht |
-
-## Wochenübersicht
-
-| Tag | Datum | Fokus |
-|-----|-------|-------|
-| Tag 1 | 06.08. | Debian-Desktop-Box einrichten |
-| Tag 2 | 07.08. | Sensoren (BME680/MPU6050/VEML7700), Netzwerk, MQTT, Schnittstelle mit AE klären |
-| Tag 3 | 10.08. | Docker, PostgreSQL, Integration ESP → API → DB |
-| Tag 4 | 11.08. | Stresstest, Demo-Vorbereitung, gemeinsame Demo mit AE |
-| Tag 5 | 12.08. | Präsentation der Plattform, Abschluss |
-
-## Los geht's
-
-Starte mit [Tag 1](tag-1/index.md) oder lies zuerst die
-[Projektübersicht](projekt/ueberblick.md), um zu verstehen, **was**
-am Ende der Woche läuft.
+!!! note "Dokumentation ist noch keine Generalprobe"
+    Serverbestand, VM-Ressourcen, Netzadressen, private Konfigurationsvorlage und Betreuung werden lokal bestätigt. Ein Dokumentationsbuild beweist keinen erfolgreichen Sensor-/Stack-/Browserlauf.

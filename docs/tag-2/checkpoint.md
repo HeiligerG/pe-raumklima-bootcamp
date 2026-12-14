@@ -1,90 +1,22 @@
 # Checkpoint Tag 2
 
-## :material-target: Ziel
+## Zeigen und erklären – 15:40–16:00
 
-Kurzer Tagesabschluss: **was läuft, was nicht, was steht morgen an**.
+Kurzprüfungen beginnen bei Bedarf schon in der Reserve. Jede Person zeigt eigene Pub/Sub-Arbeit und erklärt:
 
-Dauer: **15–30 Min**. Reihenfolge: zuerst alleine durchgehen,
-dann im Team, dann offene Fragen an den Trainer.
+- Welcher Broker läuft wo? Warum keine native zweite Installation?
+- Welche Nachricht stammt von Sensor, welche von Simulation? Welche Serial/Empfangszeiten belegen das?
+- Warum erhält Firmware `broker` nur den Host, das Backend aber eine `tcp://`-URL?
+- Warum bedeutet Backend-QoS 1 nicht, dass nach WLAN-Ausfall alle Firmwarewerte nachkommen?
 
-## :material-clipboard-check-outline: Selbst-Check
+## Selbstcheck / DoD
 
-### Theorie
+- [ ] Gültige private Konfiguration liegt vor jedem Compose-Aufruf vor; lokaler Git-Ausschluss geprüft.
+- [ ] Broker aus demselben Compose läuft, eigener Testtopic-Publish ist empfangen.
+- [ ] Mindestens zwei Sensor-/Simulationsnachrichten mit Zeitabstand und vollständigem BME680-Objekt.
+- [ ] U2 enthält Quelle, Topic, Serial, Werte und Betriebsansprechperson; EDB/AE-Trainer kann Stand öffnen oder Empfang ist konkret offen.
+- [ ] Keine Backend-/DB-/API-Fertigstellung behauptet, keine Seriennummer neu vergeben.
 
-- [ ] Ich kann erklären, **welche 3 Sensoren** am SuvaSense-Board
-      hängen und **welche I2C-Adresse** jeder hat
-- [ ] Ich weiss, **warum** wir MQTT nutzen (statt HTTP) – kurz
-      in eigenen Worten
-- [ ] Ich verstehe das Topic-Schema `suva/<serial>/data` und
-      weiss, was die `+`-Wildcard beim Subscriben macht
-- [ ] Ich weiss, **warum** wir QoS 1 nutzen (und nicht QoS 0
-      oder QoS 2)
+`verbindung.md` und Arbeitsnachweise sichern/öffnen. Bei Blockade letzte erfolgreiche Stufe und nächste Handlung mit PE-Trainer festhalten; kein Nachholen am Abend. Trainer-Beispieldatei ist kein eigener MQTT-Nachweis.
 
-### Hands-on
-
-- [ ] ESP32 ist im WLAN und hat eine stabile Verbindung
-- [ ] Mosquitto läuft auf der Debian-Box, Service `enabled`
-- [ ] `mosquitto_sub -t 'suva/+/data' -v` zeigt Messages von
-      mindestens einem Sensor
-- [ ] Mindestens eine Test-Message mit `mosquitto_pub` wurde
-      erfolgreich empfangen
-- [ ] VM-Snapshot "broker-ready" existiert
-
-### Joint-Session
-
-- [ ] Datenvertrag mit AE-Teams ist **schriftlich** fixiert
-      (im Trainer-Ordner oder Whiteboard-Foto)
-- [ ] Mindestens eine AE-App hat den Vertrag empirisch
-      validiert (curl-Test oder Live-Refresh)
-
-### Git
-
-- [ ] Alle Änderungen sind in einem Feature-Branch und mit
-      `--no-ff` in `master` gemerged
-
-## :material-account-group: Team-Check (5 Min pro Person)
-
-Im Kreis:
-
-1. **Was lief heute gut bei dir?**
-2. **Was war die grösste Hürde?**
-3. **Was hast du in der Joint-Session gelernt, das du nicht
-   erwartet hast?**
-
-Trainer notiert offene Fragen.
-
-## :material-help: Offene Fragen sammeln
-
-Schreibt alle offenen Fragen auf das Whiteboard oder in den
-Chat. Trainer entscheidet, was:
-
-- **direkt geklärt** werden kann (5 Min jetzt)
-- **in einer 1:1-Session** am nächsten Tag behandelt wird
-- **für später dokumentiert** wird
-
-## :material-account-multiple: Ausblick auf Tag 3
-
-**Morgen (Tag 3, 10.08.):**
-
-| Zeit | Was |
-|---|---|
-| 08:00–08:15 | Daily |
-| 08:15–09:00 | Retro mit anderen Teams |
-| 09:00–10:00 | Theorie: Docker & Datenbank |
-| 10:15–12:00 | Hands-on: Docker-Stack (Backend, Postgres, pgAdmin) starten |
-| 13:00–15:00 | **Integration: ESP32 → API → Datenbank testen** (End-to-End) |
-| 15:15–16:00 | Tagesabschluss |
-
-**Vorbereitung für morgen:**
-
-- Schon mal die Theorie-Seiten [Docker](../tag-3/theorie-docker.md)
-  und [Postgres](../tag-3/theorie-postgres.md) überfliegen
-  (kommen morgen früh)
-- Sicherstellen, dass ihr heute Abend (oder morgen früh) noch
-  Zeit habt, den Docker-Stack zu starten
-- Vertrag mit den AE-Teams ist ab jetzt **fixiert** – falls
-  jemand daran etwas ändern will, muss das morgen früh passieren
-
-## :material-coffee: Pause
-
-Wenn alles passt: Tschüss und bis morgen.
+**Nächster Schritt:** [Tag 3](../tag-3/index.md): denselben Stack um Backend/DB/pgAdmin ergänzen, Ingest/REST/Browser prüfen. Trainer entscheidet rechtzeitig vor AE-Live-Anbindung über PE oder Referenz.

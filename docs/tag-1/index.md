@@ -1,69 +1,47 @@
-# Tag 1 – 06. August
+# Tag 1 – Debian-VM übernehmen
 
-## :material-target: Tagesziel
+## Tagesziel und Voraussetzungen
 
-Am Ende des Tages hast du:
+Du meldest dich **selbst** per SSH an der zugewiesenen VM an, erklärst Host/VM/Container, zeigst deren Netzadresse und prüfst die Werkzeuge. Dein Umgebungsblatt unterscheidet bereitgestellte und selbst eingerichtete Teile. Linux-Vorkenntnisse brauchst du nicht.
 
-- [ ] Einen **ESP32** mit USB-Treiber und Arduino IDE
-      auf deinem Laptop
-- [ ] Die **SuvaSense-Firmware** auf deinem ESP32-Board
-      geflasht
-- [ ] Eine **Debian-Box** (VM oder Laptop) mit Docker,
-      per SSH oder direktem Terminal erreichbar
+Benötigt: Laptop, Trainerzugang zur VM bzw. Konsole, Standardbenutzer mit sudo, bestätigte Netzangaben und freigegebener SuvaSense-Stand. Fehlt etwas, mit PE-Trainer klären; nicht einen anderen Server aufbauen.
 
-Du hast das **Werkzeug-Set**, mit dem du in den nächsten Tagen
-Broker, Backend und Datenbank betreiben wirst.
+## Ablauf – 390 Arbeitsminuten
 
-## :material-clock-outline: Ablauf
+| Zeit | Min. Arbeit | Auftrag und sichtbares Ergebnis |
+|---|---:|---|
+| 08:00–08:45 | 45 | Begrüssung, U0: Auftrag/R1 und eigenen Beitrag nennen |
+| 08:45–09:15 | 30 | [Projekt](../projekt/ueberblick.md), [Setup](../start/setup.md): Datenweg und drei Ausführungsorte skizzieren |
+| 09:15–09:45 | 30 | [Linux/SSH Schritte 1–3](hands-on-debian.md): eigenes Terminal und Benutzer erkennen |
+| 09:45–10:00 | – | Pause |
+| 10:00–12:00 | 120 | [Debian-Praxis](hands-on-debian.md): SSH, Netz und Werkzeuge prüfen/einrichten; Rollen wechseln |
+| 12:00–13:00 | – | Mittag |
+| 13:00–13:30 | 30 | [ESP32-Input](theorie-esp32.md): vorbereitetes Gerät identifizieren, Firmware-/Trainerrolle erklären |
+| 13:30–14:15 | 45 | Checkout/Versionsstand und lokale Ergebnisablage prüfen; Umgebung dokumentieren |
+| 14:15–14:30 | – | Pause |
+| 14:30–15:30 | 60 | Reserve/Coaching: fehlende Schritte selbst wiederholen, Wiederherstellungsweg mit Trainer festhalten |
+| 15:30–16:00 | 30 | [Checkpoint](checkpoint.md): jede Person zeigt/erklärt, sichert und nennt nächsten Schritt |
 
-| Zeit | Phase | Inhalt |
-|------|-------|--------|
-| 08:00–08:45 | :material-account-multiple: Begrüssung | Wer ist da, was erwartet uns, Projektidee |
-| 08:45–09:00 | :material-target: Projektidee | Was wir in der Woche zusammen bauen |
-| 09:00–10:00 | :material-book-open-outline: Input: ESP32 | Was ist der ESP32, wie funktioniert unsere Firmware |
-| 10:00–10:15 | :material-coffee: Pause | |
-| 10:15–12:00 | :material-hammer-wrench: Hands-on: Debian | Debian-Box vorbereiten, Docker installieren |
-| 12:00–13:00 | :material-food: Mittag | |
-| 13:00–15:00 | :material-hammer-wrench: Hands-on: Debian (Forts.) | Statische IP, Verifikation, Snapshot |
-| 15:00–15:15 | :material-coffee: Pause | |
-| 15:15–16:00 | :material-clipboard-check-outline: Tagesabschluss | Was läuft, was nicht, Fragen |
+**Organisatorische Annahme:** Die Begrüssung 08:00–08:45 wird vor Ort bestätigt. Bei Abweichung passt der Trainer die Arbeitsblöcke innerhalb 390 Minuten an, nicht Pausen oder Feierabend. Keine Zusatztermine für AE ableiten.
 
-!!! info "ESP32-Firmware ist bereits geflasht"
-    Die SuvaSense-Firmware ist **bereits geflasht** auf den
-    Sensoren, die der Trainer dir gibt. Du musst nichts selbst
-    flashen. Falls Probleme auftreten, kann der Trainer die
-    Firmware im Notfall neu konfigurieren (nur als Trainer-Aufgabe).
+## Arbeitsschritte und erwartete Ausgaben
 
-## :material-school: Was lernst du heute?
+1. [Setup](../start/setup.md) öffnen, Ergebnisvorlagen kopieren und U0-Kursstand auffinden.
+2. [Hands-on Debian](hands-on-debian.md) abarbeiten: zuerst SSH-Zustand, dann System/Netz, danach Werkzeuge. Erwartet: eigener Benutzer, tatsächliche VM-IP, Docker-/Compose-Versionen und verständliche Statusausgaben.
+3. Am vorbereiteten Sensor USB-Port und Seriennummernkennzeichnung zeigen; nichts flashen. [ESP32-Theorie](theorie-esp32.md) mit dem Gerät verbinden.
+4. `umgebung.md` und erste Blocknachweise ausfüllen. Jede Person führt mindestens Zugang und einen weiteren eigenen Schritt vor.
 
-- Was ein ESP32 ist und wie die SuvaSense-Firmware ihn nutzt
-- Wie du per SSH auf eine Debian-Desktop-Box zugreifst
-- Docker-Installation als Vorbereitung für Tag 3
-- Snapshot-Disziplin mit Timeshift (Versicherung gegen Fehlkonfiguration)
+## Selbstcheck / Definition of Done
 
-## :material-hammer-wrench: Was baust du heute?
+- [ ] Eigener SSH-Zugang mit bestätigtem Hostschlüssel, Standardbenutzer und sudo funktioniert.
+- [ ] Host, VM, Container und die Bedeutung von `localhost` erklärt.
+- [ ] Tatsächliche Netzkonfiguration dokumentiert, Erreichbarkeit vom Laptop geprüft.
+- [ ] Git, Docker/Compose und Diagnosewerkzeuge geprüft; vorbereitete Installation ehrlich markiert.
+- [ ] Freigegebener Checkout und Umgebungsblatt auffindbar, Sicherung geöffnet.
+- [ ] Offene Punkte mit PE-Trainer und nächstem Schritt notiert, kein unbelegter Snapshot behauptet.
 
-- Theorie-Block: keine praktische Arbeit
-- Hands-on: eine Linux-VM, die ab Tag 3 als Docker-Host dient
-- Vorbereitung für Tag 2 (Sensoren anschliessen, MQTT-Broker)
+## Blockadehilfe und Nachweis
 
-## :material-check-all: Definition of Done
+Bei SSH-Fehler zuerst Ziel/Port, Benutzer, VM-Konsole und Hostschlüssel mit Trainer prüfen. Bei fehlenden Paketen den bestätigten Installationsweg nutzen; keine fremden Netzkonfigurationen übernehmen. [Hilfestufen](../start/arbeitsweise.md#hilfe-bei-blockaden) und [Checkpoint](checkpoint.md) begrenzen Diagnose und sichern eigene Schritte.
 
-- [ ] Theorie: ESP32-Inhalt verstanden (mindestens 3 von 5
-      Kernpunkten aus [Theorie: ESP32](theorie-esp32.md))
-- [ ] Theorie: Debian-Box verstanden (SSH, User, apt)
-- [ ] Debian-Box ist per SSH vom Laptop erreichbar
-- [ ] `docker --version` und `docker compose version` laufen
-- [ ] Snapshot "fresh-install" existiert
-- [ ] Fragen für den Trainer aufgeschrieben (falls vorhanden)
-
-## :material-arrow-right: Weiter
-
-- [Theorie: ESP32](theorie-esp32.md) – Was ist der ESP32?
-- [Hands-on: Debian vorbereiten](hands-on-debian.md) – Schritt-für-Schritt
-- [Checkpoint Tag 1](checkpoint.md) – Tagesabschluss
-
-!!! tip "Lern-Show: Theorie zuerst"
-    Lies die zwei Theorie-Seiten **vor** dem Hands-on, auch wenn
-    die Zeit knapp ist. Das Hands-on geht 4x schneller, wenn du
-    verstehst, was du tust.
+Nachweis: `umgebung.md`, bereinigte Versions-/Netzauszüge und Vorführung, **keine Zugangsdaten**. Nächster Schritt am nächsten Kurstag: [Tag 2 – Broker und Nachricht](../tag-2/index.md).

@@ -1,176 +1,85 @@
 # Theorie: MQTT
 
-## :material-target: Ziel dieses Input-Blocks (30 Min)
+## Ziel des Inputs – 30 Minuten
 
-Du verstehst, **warum** wir MQTT statt HTTP nutzen, **wie das
-Protokoll funktioniert**, und **wie du es im Bootcamp
-bedienst** (Test-Messages senden, Traffic beobachten).
+Du erklärst Publish/Subscribe, wählst das richtige Topic und bedienst danach selbst `mosquitto_pub/sub`. Theorie und konkrete Testschritte gehören zusammen.
 
-## Was ist MQTT?
+## Drei Akteure
 
-**MQTT (Message Queuing Telemetry Transport)** ist ein
-leichtgewichtiges **Publish/Subscribe-Protokoll** für IoT. Es
-wurde 1999 von IBM für Ölpipelines entwickelt und ist heute der
-Standard für Sensordaten.
-
-**Drei Akteure:**
+**MQTT** ist ein schlankes nachrichtenorientiertes Protokoll für u. a. IoT. Der Publisher sendet an einen Broker, nicht direkt an die spätere App. Subscriber abonnieren passende Topics. Publisher und Subscriber müssen einander nicht kennen.
 
 ```mermaid
 graph LR
-    P[Publisher<br/>z. B. ESP32]
-    B[Broker<br/>Mosquitto]
-    S1[Subscriber A<br/>z. B. Backend]
-    S2[Subscriber B<br/>z. B. Test-Tool]
-
-    P -->|publish| B
-    B -->|notify| S1
-    B -->|notify| S2
+    P[Publisher: ESP32] -->|publish| B[Broker: Mosquitto]
+    B -->|passendes Topic| S[Subscriber: Backend]
+    B -->|passendes Topic| T[Subscriber: Toolclient]
 ```
 
-- **Publisher:** schickt Messages, kennt keine Abnehmer
-- **Broker:** nimmt Messages entgegen, verteilt sie an Interessenten
-- **Subscriber:** abonniert Themen, bekommt passende Messages
+Ein zusätzlicher Diagnose-Subscriber verändert die Firmware nicht. Er beweist Empfang bei **sich**, nicht automatisch beim Backend. Der Broker kennt weder Temperaturstatus noch DB-Schema.
 
-Der Clou: **Publisher und Subscriber kennen sich nicht**. Der
-ESP32 publiziert einfach auf `suva/SN12345/data` – ob jemand
-zuhört, weiss er nicht. Das Backend abonniert `suva/+/data` und
-bekommt alles, was von Sensoren kommt. **Entkoppelt**.
+## MQTT und HTTP erfüllen verschiedene Aufgaben
 
-## Warum MQTT statt HTTP?
+| MQTT im Sensorpfad | HTTP im App-Pfad |
+|---|---|
+| Publisher erzeugt Nachrichten asynchron | Browser fragt eine konkrete Ressource an |
+| Broker verteilt nach Topic | Backend liefert eine Antwort auf GET |
+| Dauerhafte TCP-Verbindung, kompakter Protokollrahmen | Request/Response mit HTTP-Headern |
+| Zustelloptionen über QoS und Sessions | Statuscodes/Antwortinhalt prüfen den konkreten Aufruf |
 
-| Eigenschaft | HTTP | MQTT |
-|---|---|---|
-| Modell | Request/Response | Publish/Subscribe |
-| Verbindungs-Overhead | hoch (Header pro Request) | niedrig (2 Bytes pro Message) |
-| Server-Ressourcen | hoch | sehr niedrig |
-| Push vom Server zum Client | schwierig (Polling, WebSocket, SSE) | eingebaut |
-| Toleriert instabile Netze | mässig | gut (QoS, Retain, LWT) |
-| Standard im IoT | nein | ja |
+Weder MQTT noch HTTP beseitigt einen Netzausfall. Die Zuverlässigkeit hängt von konkreter Implementierung und Konfiguration ab. MQTT passt hier zum Sensorstrom, HTTP zum Lesen von gespeicherten Messreihen.
 
-Für Sensordaten ist MQTT der **natürliche Fit**: Events
-kommen asynchron vom Sensor, der Empfänger ist klar definiert
-(Backend), und der Broker kann auf einem Raspberry Pi laufen.
+## Topics und Wildcards
 
-## Topics
-
-Topics sind **Strings mit `/` als Hierarchie-Trenner**. Beispiel:
-
-```
+```text
 suva/SN12345/data
-└─┬─┘└──┬──┘└─┬─┘
-  │     │     └─ Datenstrom-Name
-  │     └────── Seriennummer
-  └──────────── Namespace
+  │      │    └─ fester Datenstromname
+  │      └────── Seriennummer
+  └───────────── Namespace
 ```
 
-**Wildcards** (beim Subscriben):
+| Abonnement | Bedeutung |
+|---|---|
+| `suva/SN12345/data` | Genau dieser Sensor |
+| `suva/+/data` | Eine beliebige Seriennummernebene; Backend-Abonnement |
+| `suva/#` | Alles darunter, mehrere Ebenen |
+| `test/PE-A/#` | Eigener Tooltest, nicht vom Backend abonniert |
 
-| Wildcard | Bedeutung | Beispiel |
+Topics sind case-sensitive: `SN12345` ≠ `sn12345`. Wildcards gehören nur in Abonnements; Publisher sendet an ein exaktes Topic. Eine freie Testserial muss der Trainer reservieren, damit echte Daten getrennt bleiben.
+
+## QoS ist eine Zusage für einen Protokollabschnitt
+
+| QoS | Protokollidee | Grenze |
 |---|---|---|
-| `+` | Eine Topic-Ebene (beliebiger Wert) | `suva/+/data` matcht `suva/SN12345/data`, `suva/SN67890/data`, ... |
-| `#` | Mehrere Topic-Ebenen (am Ende) | `suva/#` matcht alles unter `suva/` |
+| 0 | At most once, keine MQTT-Publishbestätigung | Verlust möglich |
+| 1 | At least once, Bestätigung/Wiederholung | Duplikate möglich, passende Sitzung/Verbindung erforderlich |
+| 2 | Exactly once auf dem jeweiligen MQTT-Übertragungsabschnitt | Kein automatischer Beweis einer genau einmaligen DB-/App-Verarbeitung |
 
-Das Backend abonniert `suva/+/data` – es interessiert sich für
-**alle** Sensoren, egal welche Seriennummer sie haben.
+Die **aktuelle Firmware publiziert mit PubSubClient QoS 0**. Das Backend abonniert normalerweise QoS 1; daraus wird kein QoS-1-Publish der Firmware. Während eines Sensor-, Broker- oder Backendunterbruchs können Werte fehlen. Im gelesenen Backend wird keine explizite persistente MQTT-Session eingerichtet. Der DB-Schreibpfad ist keine zugesicherte Deduplizierung. [Tag 4](../tag-4/hands-on-stresstest.md) misst tatsächliche Grenzen statt Nachlieferung zu versprechen.
 
-**Wichtig:** Topics sind **case-sensitive**! `suva/SN12345/data`
-ist **nicht** dasselbe wie `suva/sn12345/data`.
+## Retain, Session und Persistenz unterscheiden
 
-## QoS (Quality of Service)
+**Retain** hält die letzte Nachricht pro Topic für neue Subscriber bereit. Es ist kein Messverlauf und ein einmaliger retained Publish ist kein laufender Sensor. Unsere Datenpublishes sind **nicht retained**.
 
-| QoS | Garantie | Wann nutzen? |
-|---|---|---|
-| 0 | At most once – "fire and forget" | Echtzeitdaten, die auch mal fehlen dürfen (Börsenkurse) |
-| 1 | At least once – "mindestens einmal" | **Unsere Default** – Sensordaten, die bei kurzem Aussetzer nachgeliefert werden sollen |
-| 2 | Exactly once – "genau einmal" | Kritische Steuerbefehle, Banküberweisungen |
+Eine **Session** kann unter passenden Bedingungen Abonnements/ausstehende Zustellungen über Verbindungen hinweg erhalten. **Brokerpersistenz** kann passenden Brokerzustand auf Datenträger sichern; in SuvaSense ist sie aktiviert und ein Volume eingebunden. Beides bewirkt nicht, dass während eines Ausfalls nie erzeugte oder mit QoS 0 verlorene Nachrichten später entstehen.
 
-Wir nutzen **QoS 1**: bei kurzzeitigem WLAN-Ausfall geht keine
-Message verloren. Doppelte Messages sind möglich (QoS 1 kann
-sie liefern), aber in der DB mit `ON CONFLICT DO NOTHING`
-abgefangen.
+## Werkzeuge direkt anwenden
 
-## Retain
-
-Jedes Topic kann einen **retained value** haben – der Broker
-speichert die **letzte** Message und liefert sie sofort an
-neue Subscriber.
-
-Wir nutzen `retained = false` – wir wollen den letzten Wert
-nicht im Broker "cached" haben, weil Sensordaten nach 10 s
-altern.
-
-## MQTT-Befehle (für die Hands-on)
-
-Du wirst im Bootcamp zwei Werkzeuge oft benutzen:
-
-### `mosquitto_pub` – Test-Messages senden
+Nach [Brokerstart](hands-on-broker.md), **VM**, Terminal A:
 
 ```bash
-# Im Container (oder direkt, falls installiert):
-docker compose -f SuvaSense/docker-compose.yml exec mosquitto \
-  mosquitto_pub -t suva/SN12345/data \
-  -m '{"bme680":{"temp":23.4,"hum":51,"press":1013.2,"gas":145.6}}'
+mosquitto_sub -h 127.0.0.1 -p 1883 -t 'test/PE-A/#' -v
 ```
 
-### `mosquitto_sub` – Traffic beobachten
+Terminal B auf derselben VM:
 
 ```bash
-# Alle Messages von allen Sensoren:
-docker compose -f SuvaSense/docker-compose.yml exec mosquitto \
-  mosquitto_sub -t 'suva/+/data' -v
-
-# Nur ein Sensor:
-mosquitto_sub -t 'suva/SN12345/data' -v
-
-# Format: 'Topic Message' (mit -v)
+mosquitto_pub -h 127.0.0.1 -p 1883 -t 'test/PE-A/hello' -m 'Hallo MQTT'
 ```
 
-**Das `-v` ist wichtig!** Ohne siehst du nur die Message, mit
-`-v` auch das Topic – so weisst du, **welcher Sensor** welche
-Message geschickt hat.
+Erwartet in A: `test/PE-A/hello Hallo MQTT`. `-v` zeigt Topic plus Payload; Ctrl+C beendet das Beobachten. Ohne Retain empfängst du nur, wenn der Subscriber beim Senden aktiv war. Vom **Laptop** ist `-h` stattdessen die tatsächliche VM-Adresse. Im Container wäre `localhost` wieder ein anderer Kontext.
 
-## Was musst du verstehen?
+## Selbstcheck und typische Fehler
 
-1. **Publisher und Subscriber kennen sich nicht** – das ist der
-   Hauptvorteil. Du kannst einen neuen Subscriber
-   hinzufügen, ohne den Publisher anzufassen.
-2. **Topics sind case-sensitive** – `SN12345` ≠ `sn12345`.
-3. **Wildcards nur beim Subscriben** – Publisher schicken immer
-   an exakte Topics.
-4. **QoS 1 ≠ keine Duplikate** – du kannst Messages doppelt
-   kriegen. Backend muss idempotent sein (DB macht das).
-5. **Broker ist dumm, Clients sind schlau** – der Broker leitet
-   nur weiter, er kennt weder Datenformat noch Semantik.
+Kannst du Publisher, Broker und zwei Subscriber am Diagramm benennen? Warum darf das Backend nicht aus einer leeren Toolausgabe als defekt gelten? Bei fehlender Nachricht zuerst gleicher Host/Port, exaktes Topic und Reihenfolge prüfen. Kein pauschales «QoS-Mismatch» oder Neustart ohne Befund. Quelle, Empfang und Speicherung getrennt belegen.
 
-## Häufige Fehler
-
-1. **"Meine Message kommt nicht an"** → Topic-Tippfehler? Wildcard
-   falsch? `-v` benutzen, um zu sehen, was **wirklich** am Broker
-   ankommt.
-2. **"Mein Subscriber kriegt Messages doppelt"** → QoS 1 ist
-   at-least-once, nicht exactly-once. Normal.
-3. **"Broker hat immer alle Messages"** → Default `max_queued_messages`
-   ist 100. Bei Bursts kann der Broker sie droppen. Für Bootcamp
-   egal, für Produktion: `max_inflight_messages` und Memory-Limits
-   setzen.
-4. **"Publish geht raus, kommt aber nicht im Backend an"** → Broker-
-   IP aus Sicht des Publishers prüfen (`tcp://<vm-ip>:1883`).
-   Wenn der ESP32 im Schulungs-WLAN hängt und der Broker auf einer
-   VM im gleichen LAN läuft: VM-IP ermitteln, nicht `localhost`.
-
-## Vertraglich
-
-Der **vollständige MQTT-Vertrag** (Topic-Format, Payload,
-Pflichtfelder, ESP32-Code) steht in
-[MQTT-Vertrag](../projekt/mqtt-vertrag.md). Diese Input-Seite
-ist die **konzeptionelle Einführung**; für die Implementierung
-ist der Vertrag die Wahrheit.
-
-## Weiterführend
-
-- [MQTT-Vertrag (Vertrag)](../projekt/mqtt-vertrag.md) – die
-  Implementierungs-Wahrheit
-- [HiveMQ MQTT Essentials (deutsch)](https://www.hivemq.com/blog/mqtt-essentials/) – beste
-  einsteigerfreundliche Erklärung
-- [MQTT-Spec (offiziell, englisch)](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html) – für Tiefe
-- **Hands-on danach:** [Hands-on: Broker aufsetzen](hands-on-broker.md)
+**Weiter:** [Broker-Praxis](hands-on-broker.md). Referenz: [MQTT-Vertrag](../projekt/mqtt-vertrag.md). Vertiefung: [HiveMQ Essentials](https://www.hivemq.com/blog/mqtt-essentials/), [MQTT-Spezifikation](https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html).
