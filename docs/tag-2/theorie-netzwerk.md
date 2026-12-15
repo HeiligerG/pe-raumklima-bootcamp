@@ -1,186 +1,60 @@
 # Theorie: Netzwerk
 
-## :material-target: Ziel dieses Input-Blocks (15 Min)
+## Ziel
 
-Du verstehst, **wie das Schulungs-LAN aufgebaut ist**, welche
-**IP-Adressen** die Geräte haben, und **wie du Probleme
-diagnostizierst**, wenn der Broker nicht erreichbar ist.
+Du erklärst, wie Laptop und Sensor die Debian-VM erreichen und warum eine richtige IP allein noch keinen MQTT-Empfang beweist. Der Input ist Teil des 45-Minuten-Sensor-/Netzblocks; danach trägst du eure echten Netzangaben ein.
 
-## IP-Adressen im Schulungsraum
+## IP, Präfix und Gateway am Beispiel
 
-Das Schulungs-LAN ist ein typisches Heim-/Schulnetz:
+**Reines Rechenbeispiel, keine Kursadressvergabe:** `192.168.1.50/24`. `/24` entspricht `255.255.255.0`: die ersten 24 Bits bezeichnen das Netz. In diesem Beispiel ist `192.168.1.0` Netzadresse, `.255` Broadcast und `.1` bis `.254` sind mögliche Hostadressen. Der Router könnte `.1` sein, muss es aber nicht. Über das **Gateway** erreicht ein Gerät andere Netze; **DNS** übersetzt Namen in Adressen.
 
-| Gerät | IP-Adresse | Rolle |
-|---|---|---|
-| Router/Gateway | `192.168.1.1` | DHCP-Server, DNS, NAT |
-| Trainer-Laptop | `192.168.1.10` (fest) | Backup-Storage, Demo-Vorbereitung |
-| Debian-Desktop-Box (mosquitto-broker) | `192.168.1.50` (fest) | MQTT-Broker (Mosquitto als Docker-Container) |
-| Debian-Desktop-Box (suvasense-backend) | `192.168.1.51` (fest) | Backend + Postgres (als Docker-Container) |
-| ESP32-Sensoren | DHCP (`192.168.1.100–200`) | per WLAN verbunden |
-| Deine-Laptop | DHCP (variabel) | Arbeitsrechner |
+| Gerät/Funktion im Hauptpfad | Tatsächlicher Stand |
+|---|---|
+| Physischer Server | Hostverantwortung beim Trainer; keine ungeprüfte Zugangsadresse annehmen |
+| Debian-VM | Eine bestätigte Adresse für veröffentlichte Broker-/API-Ports |
+| Sensor | Eigenes WLAN-/DHCP-Ziel, Route zur VM erforderlich |
+| Laptop | Eigene Adresse; Browser/SSH verbinden zur VM |
+| `mosquitto`, `postgres` | Docker-Service-Namen innerhalb des Compose-Netzes, nicht automatisch Laptop-DNS |
 
-!!! warning "Konkrete IPs kommen vom Trainer"
-    Die obigen IPs sind **Platzhalter**. Der Trainer verteilt die
-    echten IPs am Tag 2 Vormittag. Trage sie hier ein, wenn du sie
-    bekommst.
+Trage eure Werte in [Umgebung](../vorlagen.md#arbeitsnachweis-und-umgebung) ein. Es sind nicht zwei separate Debian-Boxen für Broker und Backend nötig.
 
-## Subnetz-Rechnung (was du verstehen solltest)
+## DHCP und dauerhafte Zieladressen
 
-Eine IP-Adresse wie `192.168.1.50` besteht aus:
+**DHCP** teilt Adressen automatisch zu. Ein Lease kann erneuert werden; dieselbe Adresse ist nicht ohne Zusage garantiert. Für Broker/API wird deshalb eine **zugewiesene Adresse oder DHCP-Reservierung** mit Trainer bestätigt. Falls eine manuelle VM-Konfiguration nötig ist, nur mit tatsächlichem Interface und zuständigem Netzwerkdienst vorgehen. Keine Datei für ein vermutetes `eth0`, keine NetworkManager-Abschaltung.
 
-- **Netzwerkanteil:** `192.168.1` (durch die Subnetzmaske
-  definiert)
-- **Hostanteil:** `50` (eindeutig pro Gerät im Netzwerk)
+Container-Service-Namen werden im Compose-Netz aufgelöst. Das ist nicht mDNS. Ein `mosquitto.local` entsteht nicht automatisch durch Start des Brokers. Nutze nur einen nachweislich auflösbaren vereinbarten Hostnamen oder die bestätigte VM-Adresse.
 
-Die **Subnetzmaske** `255.255.255.0` (oder kurz `/24`) bedeutet:
-die ersten 24 Bits (3 Byte) sind das Netzwerk, die letzten 8
-Bits (1 Byte) sind der Host. Damit gibt es maximal **256
-Adressen** (0–255), von denen 254 nutzbar sind.
+## Port und Ausführungsort
 
-Im Schulungsraum-LAN:
+| Aufrufer | Brokerziel |
+|---|---|
+| Tool auf der VM | `127.0.0.1`, Port 1883 |
+| Sensor oder zweiter Laptop | Zugewiesene VM-Adresse, Port 1883 |
+| Backendcontainer | `tcp://mosquitto:1883` |
 
-- Netzwerk: `192.168.1.0/24`
-- Broadcast-Adresse: `192.168.1.255` (sollten Geräte **nie**
-  als Ziel haben)
-- Range: `192.168.1.1` bis `192.168.1.254`
+`localhost` bezeichnet immer den aufrufenden Rechner/Container. `0.0.0.0` bedeutet «auf allen passenden Interfaces lauschen», ist aber keine entfernte Zieladresse. API nutzt HTTP 8080, pgAdmin 5050, DB 5432; vorhandenes Compose veröffentlicht auch DB und WebSocket 9001. Managementzugriffe beschränkt Trainer gezielt, nicht durch pauschales Öffnen aller Ports.
 
-## DHCP – automatische Adress-Vergabe
-
-Im Schulungs-LAN vergibt der Router per **DHCP** automatisch
-IP-Adressen an Geräte, die sich per WLAN verbinden. Die
-ESP32-Sensoren bekommen so ihre IP – du musst nichts
-manuell konfigurieren.
-
-**Wichtig für den Bootcamp:**
-
-- DHCP-Leases sind **temporär** (typisch 24 h). Nach Ablauf kann
-  ein Gerät eine andere IP bekommen. Für unsere Demo ist das
-  OK (10 s Publish-Intervall, kurze Ausfälle).
-- Im **Produktivbetrieb** würde man **statische IPs** oder
-  DHCP-Reservationen nutzen, damit sich die IPs nicht ändern.
-
-## mDNS – "wie finde ich den Broker im LAN?"
-
-`mosquitto.local` als Hostname im Browser? Das funktioniert
-über **mDNS (Multicast DNS)**, auch bekannt als **Bonjour**
-(Apple) oder **Avahi** (Linux). Linux-Dienste wie der Mosquitto-
-Broker können sich automatisch im LAN über ihren Service-Namen
-ankündigen.
-
-**Praktisch relevant?** Für den Bootcamp **nein** – wir
-nutzen feste IPs. Aber wenn dein ESP32 `mosquitto.local` als
-Broker-Adresse akzeptieren soll (statt `192.168.1.50`),
-müsstest du in der Firmware den mDNS-Resolver aktivieren.
-
-## WLAN-AP-Positionierung im Schulungsraum
-
-**Das ist die grösste praktische Stellschraube.**
+## WLAN und physischer Weg
 
 ```mermaid
-graph TB
-    AP1[AP Position 1<br/>gute Abdeckung]
-    AP2[AP Position 2<br/>zu weit weg]
-    ESP1[ESP32 an Tisch 1]
-    ESP2[ESP32 an Tisch 5]
-    ESP3[ESP32 am anderen Ende des Raums]
-
-    AP1 -->|gut| ESP1
-    AP1 -->|okay| ESP2
-    AP2 -->|schwach| ESP3
-    AP2 -.->|kein Empfang| ESP2
+graph LR
+    E[ESP32 2.4 GHz] --> AP[Bestätigter Access Point]
+    AP --> N[Schulungsnetz / Route]
+    L[Laptop per WLAN oder Kabel] --> N
+    N --> V[Debian-VM: veröffentlichter Port]
 ```
 
-WLAN hat **begrenzte Reichweite**, besonders in Räumen mit
-vielen Wänden. Im Schulungsraum:
+Der verwendete ESP32 benötigt 2.4 GHz. Laptop muss nicht dasselbe Band nutzen. Wände, Abstand, Interferenzen und Stromversorgung können stören. RSSI (negativer dBm-Wert, näher an 0 meist stärker) ist ein Hinweis, **kein universeller Stabilitätsbeweis**. Kanal-/AP-Planung hängt von realer Umgebung und Kanalbreite ab; Trainer betreut sie. Keine feste Anzahl Tische oder automatische Routergrenze behaupten.
 
-- **Ein** AP pro ca. 8–10 Tische
-- AP **nicht** in einer Ecke, sondern zentral
-- 2.4 GHz-Spektrum: Kanäle 1, 6, 11 sind die einzigen **nicht
-  überlappenden** – einer davon nutzen
-- **WLAN-Spektrum-Analyse** auf dem Handy (Apps wie "WiFi
-  Analyzer" für Android, "AirPort Utility" für iOS) zeigt
-  überlastete Kanäle
+Auch im gleichen Subnetz können WLAN-Clientisolation, Host-/Serverfirewall oder VM-Netzmodus Verbindungen verhindern. Darum tatsächlichen **TCP-Port** testen, nicht nur ping.
 
-## Was musst du verstehen?
+## Diagnose von innen nach aussen
 
-1. **IP-Adressen im LAN** – Geräte im gleichen Subnetz
-   (`192.168.1.0/24`) können direkt miteinander reden.
-2. **WLAN-Reichweite** – der ESP32 sollte **-60 dBm oder
-   besser** haben. Schwächer heisst instabile Verbindung.
-3. **Kanal-Wahl** – 1, 6 oder 11 auf 2.4 GHz; Kanal 6 ist im
-   Schulungsraum oft am ruhigsten.
-4. **Default-Route** – `192.168.1.1` ist der Router, ohne den
-   kommt das Gerät nicht ins Internet (für den Bootcamp egal,
-   aber wissen schadet nicht).
-5. **DHCP-Vergabe** – funktioniert, aber für **statische
-   Geräte** (Broker, Backend) lieber eine feste IP vergeben.
+1. **VM:** `ip -br address`, `ip route` und `cat /etc/resolv.conf` lesen; actual Interface nicht raten.
+2. **VM:** Brokerzustand und Portbelegung prüfen; `ss` zeigt Listener, Tool-Pub/Sub beweist mehr.
+3. **Laptop:** SSH zur VM und danach MQTT-Tooltest gegen dieselbe VM-Adresse. Ping kann gesperrt sein, obwohl TCP funktioniert.
+4. **Sensor:** gespeicherten Host/Port, WLAN und tatsächlichen Empfang nachweisen.
 
-## Werkzeuge
+Keine Subnetzscans als Pflicht und keine Firewallabschaltung. Wenn VM-Tooltest klappt, Laptop aber nicht: genaue Zieladresse, Port und Zeitpunkt an Trainer weitergeben. Bei Paket-/Imagezugriff zusätzlich DNS/Proxy prüfen. API wird erst Tag 3 Teil des Nachweises.
 
-### Vom Laptop aus
-
-```bash
-# Welche IP habe ich?
-ip a                              # Linux
-ipconfig getifaddr en0            # macOS
-ipconfig                          # Windows
-
-# Kann ich den Broker erreichen?
-ping 192.168.1.50                 # 5–10 Pakete, dann Ctrl+C
-curl http://192.168.1.51:8080/health   # HTTP-Health-Check des Backends
-
-# Welche Geräte sind im LAN?
-arp -a                            # Zeigt IP↔MAC-Tabelle
-```
-
-### Auf der Debian-Box
-
-```bash
-# Welche IP hat die VM?
-ip a
-
-# Welche Route nach aussen?
-ip route
-
-# Kann ich den Router erreichen?
-ping 192.168.1.1
-
-# Kann ich den Broker im LAN finden?
-nmap -p 1883 192.168.1.0/24     # dauert ~10 s, scannt das ganze Subnetz
-```
-
-## Häufige Fehler
-
-1. **Broker nicht erreichbar** → IP-Adresse prüfen, `ping`,
-   ist die VM gestartet? Firewall? Häufig: VM hat DHCP-IP
-   bekommen (z. B. `192.168.1.123`), nicht die erwartete
-   statische (`192.168.1.50`).
-2. **WLAN-Roaming macht Ärger** – ESP32 wechselt zwischen
-   zwei APs, verliert kurz die Verbindung. Lösung: an einem
-   Tisch bleibt ein ESP32 an einem AP; nicht ständig bewegen.
-3. **2.4 GHz überlastet** – Nachbars-WLAN stört. Lösung: Kanal
-   wechseln, oder auf Bandbreite 20 MHz beschränken (statt
-   40 MHz) – geht weiter, aber stört weniger.
-4. **"Mysterium"-Ausfälle** – der Router hat ein Limit
-   gleichzeitiger Verbindungen (typisch 20–30 für Heimrouter).
-   Bei 25 ESPs + Laptops kann es eng werden. Lösung: Wenn der
-   Trainer-Stack "geht und dann nicht mehr geht" – Router hat
-   sich verschluckt.
-
-## Was als nächstes
-
-Im Hands-on danach:
-
-- [Hands-on: Netzwerk vorbereiten](hands-on-netzwerk.md) –
-  WLAN-Check, IP-Vergabe, Stabilität
-- [Hands-on: Broker aufsetzen](hands-on-broker.md) – Mosquitto
-  auf der VM, erstes MQTT-Publish beobachten
-
-## Weiterführend
-
-- [Hands-on: Netzwerk vorbereiten](hands-on-netzwerk.md) – der
-  nächste praktische Schritt
-- [Architektur](../projekt/architektur.md) – wo der Broker in
-  der 4-Schichten-Architektur sitzt
-- **CIDR-Subnetz-Rechner:** <https://www.subnet-calculator.com/>
-- **2.4 GHz Kanal-Übersicht:** <https://en.wikipedia.org/wiki/List_of_WLAN_channels>
+**Weiter:** [Netzwerk-Praxis](hands-on-netzwerk.md) → [Broker](hands-on-broker.md). Vertiefung: [CIDR-Rechner](https://www.subnet-calculator.com/), [Architektur](../projekt/architektur.md).

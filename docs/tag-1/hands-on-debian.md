@@ -1,208 +1,111 @@
-# Hands-on: Debian vorbereiten
+# Hands-on: Debian-VM übernehmen
 
-## :material-target: Ziel
+## Ziel und Rahmen
 
-Am Ende des Hands-on hast du eine **Debian-VM oder ein
-Debian-Laptop**, das:
+Du übernimmst die bereitgestellte Debian-VM, nicht den physischen Server. Bearbeite die Schritte in den Praxisblöcken von [Tag 1](index.md), mit Reserve für Installation und Verständnis. Trainer stellt Konsole/SSH-Zugang, Standardbenutzer mit sudo, Netzangaben und geprüften Werkzeug-Installationsweg bereit.
 
-- Per SSH vom Laptop erreichbar ist
-- Docker installiert hat
-- Eine **statische IP** im Schulungs-LAN hat
-- Für Tag 2 (MQTT-Broker) und Tag 3 (Docker-Stack) bereit ist
+## 1. Terminal und Grundbefehle kennenlernen
 
-## :material-clock-outline: Dauer
+Ein **Terminal** nimmt Befehle entgegen. Die **Shell** führt sie aus. Nach einer SSH-Anmeldung läuft die Shell auf der VM, nicht auf deinem Laptop. Ein `#` in den folgenden Blöcken beginnt einen Kommentar; tippe keinen Beispiel-Prompt mit.
 
-60 Minuten
-
-## :material-book-open-outline: Voraussetzungen
-
-- Zugang zu einer Debian-Box (vom Trainer bereitgestellt) oder
-  ein Debian auf deinem Laptop
-- SSH-Client: `ssh` (Linux/macOS) oder PowerShell + OpenSSH
-  (Windows 10+)
-- Grundlegende Linux-Kenntnisse (`cd`, `ls`, `cat`, `apt`)
-
-## Wo läuft das Debian?
-
-Es gibt **drei** mögliche Setups – der Trainer sagt dir, welches
-für euch gilt:
-
-| Setup | Wo läuft Debian | Wie kommst du rein? |
+| Befehl | Bedeutung | Erwartung / Bedienung |
 |---|---|---|
-| **A: Debian-Laptop** | Direkt auf deinem Laptop | Kein SSH nötig – du arbeitest direkt auf dem Terminal |
-| **B: Debian-VM im LAN** | Auf einem Schulungs-Server | `ssh user@192.168.1.<ip>` |
-| **C: Debian-VM auf deinem Laptop** | In VirtualBox/VMware auf deinem Laptop | `ssh user@localhost -p <port>` |
+| `pwd` | Aktuellen Ordner anzeigen | Z. B. Homeverzeichnis des angemeldeten Benutzers |
+| `ls` / `ls -la` | Ordnerinhalt / inklusive versteckter Dateien | Dateinamen, noch kein Dateiinhalt |
+| `cd ORDNER` / `cd ..` / `cd ~` | In Ordner / eine Ebene hoch / nach Hause wechseln | `pwd` kontrolliert den Ort |
+| `whoami` | Angemeldeten Benutzer anzeigen | Eigener Standardbenutzer, nicht `root` |
+| `cat DATEI` | Öffentliche kleine Textdatei lesen | **Keine** privaten `.env`-Dateien anzeigen |
+| `less DATEI` | Längere Datei seitenweise lesen | `q` beendet die Ansicht |
+| `nano DATEI` | Text bearbeiten | Ctrl+O, Enter speichern; Ctrl+X schliessen |
+| `sudo BEFEHL` | Einen Verwaltungsbefehl mit erhöhten Rechten ausführen | Eigenes Passwort unsichtbar eingeben, nicht protokollieren |
+| `Ctrl+C` | Laufendes Beobachtungsprogramm abbrechen | Beendet z. B. ping, nicht den Server |
+| `exit` | Diese Shell/SSH-Verbindung verlassen | Danach wieder im Laptopterminal |
 
-## Schritt 1: Debian-Version prüfen
+Führe `pwd`, `whoami` und `ls` selbst aus und erkläre die Ausgabe. Kein `sudo -i`: Du bleibst Standardbenutzer und erhöhst Rechte gezielt.
 
-Auf der Debian-Box (egal ob direkt oder per SSH):
+## 2. SSH zuerst einrichten oder prüfen
+
+**Wenn SSH bereits bereitsteht:** Auf dem Laptop mit den tatsächlich zugewiesenen Angaben verbinden. `BENUTZER` und `VM_ADRESSE` sind Platzhalter, vorher ersetzen:
 
 ```bash
-# Version prüfen
+ssh BENUTZER@VM_ADRESSE
+```
+
+Bei abweichendem zugewiesenem Port `ssh -p PORT BENUTZER@VM_ADRESSE` verwenden. Den angezeigten Hostschlüssel/Fingerprint mit Trainer vergleichen, erst danach bestätigen. Eine geänderte Identität nicht blind aus `known_hosts` löschen.
+
+**Wenn SSH fehlt:** Zuerst über die vom Trainer geöffnete **VM-Konsole** als Standardbenutzer anmelden. Nur dort SSH installieren/prüfen:
+
+```bash
+sudo -v
+sudo apt update
+sudo apt install openssh-server
+sudo systemctl enable --now ssh
+sudo systemctl status ssh --no-pager
+ip -br address
+```
+
+Erwartet: Dienst aktiv, VM besitzt eine zugewiesene Adresse. Danach vom Laptop erneut testen. Kein Root-SSH freigeben, keine Passwort-/Firewallrichtlinie pauschal lockern. Ohne sudo/Berechtigung Trainer holen. Wenn du bereits per SSH verbunden bist, musst du den Server nicht noch einmal installieren.
+
+## 3. System und Netz erfassen
+
+**VM, normale SSH-Shell:**
+
+```bash
+whoami
+hostname
 cat /etc/os-release
-# Sollte zeigen: PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
-
-# Oder kurz:
-lsb_release -a
+uname -m
+ip -br address
+ip route
+cat /etc/resolv.conf
+free -h
+df -h /
+sudo -v
 ```
 
-!!! tip "Debian 12 (Bookworm)"
-    Wir nutzen Debian 12 (Bookworm). Ältere Versionen (Bullseye)
-    funktionieren grundsätzlich auch, aber neu ist besser.
+Erwartung: tatsächliche Debian-Version, Architektur, RAM/Disk und Netzweg sind erkennbar. Trage in [Umgebung](../vorlagen.md#arbeitsnachweis-und-umgebung) ein, was du siehst; keine universelle VM-Ausstattung erfinden. `free -h` zeigt Speicher in lesbaren Einheiten, `df -h /` freien Platz des Root-Dateisystems. Architektur muss zum bereitgestellten Backend-Build passen; bei Abweichung Trainer.
 
-## Schritt 2: System aktualisieren
+Der Trainer bestätigt **zugewiesene Adresse oder DHCP-Reservierung**. Falls manuelle VM-Konfiguration nötig ist, erst zuständigen Netzwerkdienst, tatsächlichen Interfacenamen, Präfix, Gateway und DNS gemeinsam feststellen. Dann dessen vorgesehene Konfiguration über die Konsole ändern und SSH neu prüfen. Keine ungeprüfte `eth0`-Datei schreiben, NetworkManager nicht abschalten. Keine doppelte IP vergeben.
+
+Vom Laptop kannst du `ping VM_ADRESSE` prüfen und mit Ctrl+C beenden; blockiertes ICMP beweist keinen SSH-Ausfall. Ein erfolgreicher SSH-Test zeigt bereits einen TCP-Weg. Später wird **Port 1883** separat geprüft. Sensor-/WLAN-Erreichbarkeit ist damit noch nicht bewiesen.
+
+## 4. Werkzeuge prüfen und gezielt ergänzen
+
+**VM:** vorhandenen Stand zuerst feststellen:
 
 ```bash
-# Root werden (oder sudo voranstellen)
-sudo -i
-
-# Paket-Index aktualisieren
-apt update
-apt upgrade -y
+git --version
+curl --version
+python3 --version
+sudo docker version
+sudo docker compose version
+sudo docker ps
 ```
 
-Dauert 30–60 Sekunden. Bei `apt upgrade` werden ggf. Kernel-
-Updates installiert – **kein Reboot nötig** für unseren
-Bootcamp-Zweck.
+Erwartung: Git/curl/Python vorhanden, Docker zeigt Client **und Server**, Compose v2 eine Versionsnummer, `docker ps` eine Tabelle (an Tag 1 darf sie leer sein). Schon Vorhandenes als «geprüft», nicht «selbst installiert» dokumentieren.
 
-## Schritt 3: SSH-Zugang einrichten (falls nicht schon da)
-
-Falls du **direkt am Laptop** arbeitest (Setup A): skip.
-
-Falls du **per SSH** arbeitest (Setup B/C):
+Fehlende Basiswerkzeuge auf der VM nach Freigabe:
 
 ```bash
-# Auf der Debian-Box
-apt install -y openssh-server
-systemctl enable --now sshd
-
-# Root-Login per SSH erlauben (nur für Bootcamp-LAN OK)
-sed -i 's/#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config
-systemctl restart sshd
+sudo apt update
+sudo apt install git curl ca-certificates python3 nano mosquitto-clients
 ```
 
-Auf deinem Laptop (in einem neuen Terminal):
+`apt update` aktualisiert die Paketliste, `apt install` installiert benannte Pakete. `mosquitto-clients` liefert **nur Toolclients**, nicht den Broker. Keine native Broker-Doppelinstallation. Paketdownloadfehler zuerst über Route/DNS/Proxy mit Trainer eingrenzen.
 
-```bash
-# IP-Adresse der Debian-Box findest du mit:
-ssh user@<vom-trainer-bekannt-ip>
+Fehlt Docker, verwendet der Trainer den für diese Debian-Version geprüften Weg aus der [offiziellen Debian-Installationsanleitung](https://docs.docker.com/engine/install/debian/), einschliesslich Repositoryprüfung, Engine und Compose-Plugin. Du führst die passenden freigegebenen Schritte aus und prüfst danach die Befehle oben erneut. Keine ungeprüfte `curl | sh`-Installation. Ein fehlendes Compose-Plugin bedeutet nicht automatisch, dass die ganze Engine veraltet ist.
 
-# Oder bei Setup C (Lokale VM):
-ssh user@localhost -p <vom-trainer-bekannt-port>
-```
+Dockerbefehle bleiben mit `sudo`; keine Dockergruppenänderung nötig. Wer im Rootkontext `$USER` verwendet, würde den falschen Benutzer bearbeiten. Systemweite Upgrades/Reboots werden mit Trainer geplant, nicht mit festen Dauer- oder «kein Reboot nötig»-Versprechen erzwungen.
 
-## Schritt 4: Statische IP setzen (nur bei Setup B/C)
+## 5. Arbeitsstand und Wiederherstellung festhalten
 
-Falls die Debian-Box eine **feste IP** haben soll (für Tag 2 +
-3 wichtig, damit der Broker erreichbar ist):
+1. [SuvaSense-Checkout](../start/setup.md#vm-ubernehmen) auf der **VM** prüfen/bereitstellen, Commit notieren. Keine Secrets aus Dateien abschreiben.
+2. Lokale [Ergebnisdateien](../vorlagen.md) am Laptop anlegen und einen kurzen Blocknachweis schreiben.
+3. Mit Trainer Wiederherstellungsweg dokumentieren. Ein **VM-Snapshot** wird im tatsächlichen Hypervisor durch die berechtigte Hostbetreuung erstellt; Name/Datum/Umfang nur eintragen, wenn vorhanden. Timeshift-Dateisystemsicherung ist **kein VM-Snapshot** und kein automatisch konsistentes DB-Backup.
+4. Private Vorlage für Tag 2 anfordern. Den [Konfigurationsschutz](../start/setup.md#private-laufzeitkonfiguration-vor-dem-ersten-compose-aufruf) spätestens **vor** deren Kopie einrichten; heute muss kein Stack gestartet werden.
 
-```bash
-# Aktuelle IP-Konfiguration anzeigen
-ip a
-```
+## Selbstcheck und Hilfe
 
-Welche IP du bekommst, sagt dir der Trainer. Sie liegt im
-Bereich `192.168.1.50`–`192.168.1.99` für VMs.
+Zeige SSH, Benutzer, VM-Adresse und Docker-/Compose-Version. Erkläre `sudo`, `cd` und den Unterschied von VM-Adresse und Laptop-`localhost`. Prüfer findet den dokumentierten Stand. Bei Fehlern letzte erfolgreiche Stufe nennen, Ausgabe bereinigt zeigen, eine Hypothese prüfen; fehlende Berechtigungen sofort an Trainer. Nicht mit Root-SSH oder Netzabschaltung umgehen.
 
-Statische IP setzen:
-
-```bash
-# Beispiel: IP 192.168.1.50, Gateway 192.168.1.1
-cat > /etc/network/interfaces.d/eth0 <<EOF
-auto eth0
-iface eth0 inet static
-    address 192.168.1.50
-    netmask 255.255.255.0
-    gateway 192.168.1.1
-    dns-nameservers 192.168.1.1 1.1.1.1
-EOF
-systemctl restart networking
-```
-
-Verify:
-
-```bash
-ip a                       # sollte jetzt 192.168.1.50 zeigen
-ping 192.168.1.1           # Gateway erreichbar?
-ping 1.1.1.1               # Internet erreichbar?
-```
-
-## Schritt 5: Docker installieren (Vorbereitung Tag 3)
-
-```bash
-# Docker installieren
-curl -fsSL https://get.docker.com | sh
-docker --version
-docker compose version
-```
-
-Falls `docker compose version` fehlschlägt: du hast eine alte
-Docker-Version. Neuere Debian 12 hat `docker-compose-plugin`
-schon dabei.
-
-Benutzer zur `docker`-Gruppe hinzufügen, damit du nicht jedes
-Mal `sudo docker` schreiben musst:
-
-```bash
-usermod -aG docker $USER
-# WICHTIG: danach AUSLOGGEN und neu einloggen
-```
-
-Test:
-
-```bash
-docker ps    # sollte ohne "permission denied" laufen
-```
-
-## Schritt 6: Snapshot der VM (nur bei Setup B/C)
-
-Falls die Debian-Box eine VM ist: **Snapshot machen**, bevor du
-morgen weiterarbeitest. Auf der VM kannst du einen
-Snapshot über das Hypervisor erstellen (VirtualBox, VMware
-oder das Debian-Desktop-Tool **Timeshift**).
-
-Wenn ihr die VM nicht selbst verwaltet, sagt dem Trainer
-Bescheid, dass die Box jetzt **bootcamp-ready** ist (Docker
-installiert, statische IP gesetzt).
-
-## Verifikation
-
-Am Ende dieser Hands-on hast du:
-
-- [ ] Debian 12 läuft (oder eine neuere Version)
-- [ ] `apt update && apt upgrade` ist gelaufen
-- [ ] SSH funktioniert (oder du arbeitest direkt am Terminal)
-- [ ] Statische IP ist gesetzt (bei Setup B/C)
-- [ ] Docker und docker compose sind installiert
-- [ ] `docker ps` läuft **ohne permission denied**
-- [ ] Du kannst den Router pingen (`ping 192.168.1.1`)
-- [ ] (Optional) Snapshot existiert
-
-## Was du NICHT machst (heute)
-
-- ❌ Mosquitto installieren – kommt Tag 2 Hands-on
-- ❌ ESP32 flashen – die Firmware ist bereits geflasht
-
-## Häufige Probleme
-
-??? failure "apt update schlägt fehl: 'Could not resolve host'"
-    Keine Netzwerk-Verbindung. Kabel prüfen, WLAN-Status, `ip a`
-    zeigt eine IP?
-
-??? failure "Docker compose version nicht gefunden"
-    Du hast eine alte Docker-Version. Installation prüfen:
-    `apt list --installed | grep docker`. Falls < 20.10: manuell
-    installieren via Docker-Repos.
-
-??? failure "docker ps sagt 'permission denied'"
-    Du hast die Gruppe nicht aktiviert. **Ausloggen und neu
-    einloggen** (nicht nur neues Terminal). Oder: `newgrp docker`.
-
-??? failure "Statische IP geht verloren nach Reboot"
-    Manche VMs haben NetworkManager, der die Konfig überschreibt.
-    Lösung: `systemctl disable NetworkManager` und stattdessen
-    `/etc/network/interfaces` nutzen (so wie oben).
-
-## Nächster Schritt
-
-Zurück zum [Tagesplan](index.md) → [Checkpoint](checkpoint.md).
+**Nachweis:** Umgebung plus eigener Blockeintrag. **Weiter:** [Checkpoint](checkpoint.md) → [Tag 2](../tag-2/index.md).

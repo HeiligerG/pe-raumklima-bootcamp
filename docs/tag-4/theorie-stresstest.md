@@ -1,179 +1,57 @@
-# Theorie: Stresstest
+# Theorie: Betriebs-, Laufzeit- und Wiederanlauftests
 
-## :material-target: Ziel dieses Input-Blocks (30 Min)
+## Ziel des Inputs – 30 Minuten
 
-Du verstehst, **warum** wir einen Stresstest machen, **was genau
-wir testen** und **welche Metriken** wir beobachten. Nach diesem
-Block kannst du den Stresstest-Hands-on zielgerichtet durchführen
-und am Abend die Live-Demo mit Zuversicht präsentieren.
+Du formulierst vor dem Test eine begrenzte Erwartung, beobachtest sie und benennst die Aussagegrenze. Der historische Seitentitel «Stresstest» meint hier **einen kleinen Kurs-Betriebstest**, keinen Kapazitäts- oder Produktionsnachweis.
 
-## Warum Stresstest?
-
-Im Bootcamp haben wir seit Tag 1 einzelne Sensoren live
-geschaltet. Das beweist, dass die **einzelne Kette** funktioniert:
-ESP → MQTT → Backend → DB.
-
-Aber für die **echte Demo** müssen wir zeigen, dass die Plattform
-**mit mehreren Sensoren gleichzeitig** läuft, **längere Zeit
-stabil** bleibt und **auf Probleme vorbereitet** ist.
+## Was wir prüfen
 
 ```mermaid
-graph TB
-    subgraph "Stresstest"
-        E1[ESP #1<br/>SN12345] -->|MQTT| B[Broker]
-        E2[ESP #2<br/>SN67890] -->|MQTT| B
-        E3[ESP #3<br/>DEMO-001] -->|MQTT| B
-        E4[ESP #4<br/>TEST-01] -->|MQTT| B
-        E5[ESP #5<br/>TEST-02] -->|MQTT| B
-        B -->|subscribe| BE[Backend]
-        BE -->|INSERT| DB[(Postgres)]
-    end
-
-    DB --> RA[REST API]
-    RA --> A1[AE-App 1]
-    RA --> A2[AE-App 2]
+graph LR
+    S[Echte Sensoren und laufende Simulatoren] --> M[Mosquitto]
+    M --> B[Backend]
+    B --> D[(DB: alte und neue Zeilen)]
+    B --> A[REST-Prüfung]
 ```
 
-**Was wir NICHT testen** (für Produktion, nicht Bootcamp):
-
-- Last-Tests (1000+ Sensoren)
-- Sicherheit (TLS, Auth, Rate-Limiting)
-- Hochverfügbarkeit (Cluster, Failover)
-- Disaster Recovery (Backups, Wiederherstellung)
-
-## Was testen wir konkret?
-
-### 1. Mehrere Sensoren parallel
-
-- Mindestens **3–5 ESPs** publishen gleichzeitig
-- Backend persistiert alle Messages
-- pgAdmin zeigt mehrere `sensors`-Zeilen
-- REST-API listet alle
-
-**Erwartet:** Alle Sensoren liefern Werte, keine gehen verloren.
-
-### 2. Lange Laufzeit
-
-- Plattform läuft **1 Stunde** am Stück ohne Eingriff
-- Keine Speicher-Leaks im Backend (`docker stats` zeigt
-  konstanten RAM)
-- Keine DB-Connection-Timeouts (`pg_stat_activity`)
-
-**Erwartet:** Backend-RAM bleibt unter 200 MB, Postgres-Connections
-stabil bei < 5.
-
-### 3. Verbindungsabbrüche
-
-- Einen ESP kurz **vom Strom trennen** (10 s)
-- Beobachten: was passiert mit der DB?
-- Wieder einstecken: kommt der ESP zurück?
-
-**Erwartet:** Backend-Log zeigt `ingest error` für die fehlenden
-Messages, dann `ingest ok` beim Reconnect. KEINE doppelten Einträge
-(dank `ON CONFLICT DO NOTHING`).
-
-### 4. Backend-Restart
-
-- `docker compose restart backend`
-- Beobachten: laufen die anderen Services weiter?
-
-**Erwartet:** Mosquitto und Postgres laufen weiter. Backend ist
-kurz nicht erreichbar (~5 s), dann wieder normal. Keine
-Messages verloren (Mosquitto speichert sie im RAM, bis Backend
-wieder subscribed).
-
-### 5. Last auf der REST-API
-
-- Die AE-Apps machen viele parallele Requests
-- Beobachten: antwortet die API weiterhin in < 100 ms?
-
-**Erwartet:** Backend ist nicht der Bottleneck. Bei 10 parallelen
-Requests bleibt die Antwortzeit unter 100 ms.
-
-### 6. Daten-Integrität
-
-- Nach 1 Stunde Laufzeit: stimmen die Counts in DB?
-- Soll: Anzahl Messages in `readings` ≈ Anzahl Publishes
-  (kann 1–2 % abweichen, wegen QoS-1-Redelivery)
-
-```sql
--- Wie viele Readings pro Sensor?
-SELECT s.serial_number, r.sensor_type, COUNT(*) as count
-FROM readings r
-JOIN sensors s ON r.sensor_id = s.id
-GROUP BY s.serial_number, r.sensor_type
-ORDER BY s.serial_number, r.sensor_type;
-
--- Erwartung: bei 5 Sensoren × 6 Messages/Min × 60 Min = 1800
--- Readings pro Sensor-Typ. Plus etwas Redelivery.
-```
-
-## Was musst du beobachten?
-
-### Backend-Metriken (Live-Überwachung)
-
-```bash
-# Container-Ressourcen anzeigen
-docker stats
-# RAM, CPU, Netzwerk pro Container
-
-# Backend-Logs live
-docker compose logs -f backend | grep -E "ingest|error|ERROR"
-```
-
-| Metrik | Erwartung | Problem-Zeichen |
+| Fall | Begrenztes Soll | Kein Beweis für |
 |---|---|---|
-| Backend-RAM | < 200 MB | > 500 MB |
-| Backend-CPU | < 5 % im Leerlauf | > 20 % |
-| Postgres-RAM | < 500 MB | > 1 GB |
-| Postgres-Connections | < 5 | > 20 |
-| MQTT-Messages/s | Sensoren × 0.1 | Plötzlich 0 oder Spitzen |
+| Mehrere Quellen, 30 Minuten | Wiederholter Empfang, nachvollziehbare DB-Zunahme je Serial/Typ | Maximale Sensorzahl, wochenlanger Dauerbetrieb |
+| Sensorunterbruch | Lücke erklärbar, nach Rückkehr neue Werte | Verlustfreies Nachliefern ausgefallener Messungen |
+| Backendunterbruch | Alte DB-Werte nachher lesbar, neue Werte werden wieder gespeichert | Lückenloser MQTT-Nachtransport |
+| Kleine HTTP-Prüfung | Status, Antwortinhalt und gemessene Dauer unter benannter Last | Universelle Antwortzeitgarantie |
+| Dump/getrennter Restore | Daten aus genau dieser Sicherung rücklesbar | Vollständiges Disaster Recovery aller Systeme |
 
-### DB-Metriken
+Nicht Teil der Woche: Tausende Sensoren, Hochverfügbarkeit, unbeauftragte Sicherheitstests oder Änderungen an der gemeinsam genutzten Referenz.
 
-```bash
-# In pgAdmin Query Tool:
-SELECT
-  COUNT(*) AS total_readings,
-  COUNT(DISTINCT sensor_id) AS distinct_sensors,
-  MIN(recorded_at) AS oldest,
-  MAX(recorded_at) AS newest,
-  MAX(recorded_at) - MIN(recorded_at) AS timespan
-FROM readings;
+## Nachrichten zählen ist nicht Zeilen zählen
 
--- Erwartet: total_readings steigt kontinuierlich, timespan
--- wächst proportional zur Laufzeit
-```
+Beispiel **Planrechnung**, noch keine Messung: drei Quellen, je eine Nachricht alle zehn Sekunden, 30 Minuten ergeben ungefähr `3 × 6 × 30 = 540` Publishes; Grenzen/Startzeit und Fehlversuche beachten. Bei BME680-only entspricht das ideal 180 neuen BME680-Zeilen **je Quelle**, 540 insgesamt. Enthält jeder Publish vier Typen, entstehen ideal viermal so viele Messzeilen, aber weiterhin dieselbe Zahl Nachrichten.
 
-## Häufige Probleme
+Zähle je **Serial und sensor_type** und vergleiche Vorher/Nachher oder einen klaren Zeitraum. Gesamthistorie, Testwerte anderer Personen und Anfangs-/Endgrenzen verfälschen sonst den Vergleich. «530–560 ist normal» oder eine pauschale Verlusttoleranz ist kein Ersatz für die Erklärung tatsächlicher Abweichungen. Sendeschleifen zählen erfolgreiche Toolaufrufe, ein Subscriber zählt empfangene Nachrichten, die DB zählt erfolgreich geschriebene Zeilen – drei unterschiedliche Beobachtungen.
 
-1. **Backend-RAM wächst** – Memory-Leak. Container restarten
-   (`docker compose restart backend`). Wenn es wiederkommt:
-   Bug im Backend, Trainer informieren.
-2. **Postgres "too many connections"** – Backend öffnet zu viele
-   Connections. Default-Limit ist 100. Beim Bootcamp unrealistisch,
-   aber Symptom kennen.
-3. **Mosquitto dropped messages** – Broker kann mit Publish-Rate
-   nicht mithalten. Symptom: `mosquitto_sub` zeigt weniger
-   Messages als ESPs senden. Lösung: Publish-Intervall
-   vergrössern (nicht 10 s, sondern 20 s).
-4. **REST-API langsam** – Backend-CPU hoch. Oder Postgres
-   braucht einen Index auf einer Spalte, die oft gefiltert wird.
-5. **Zeit-Inkonsistenzen** – Verschiedene ESPs haben verschiedene
-   `recorded_at`-Werte. Akzeptabel (jeder Sensor hat seine eigene
-   Zeit), aber dokumentieren.
+## Ressourcen sinnvoll beobachten
 
-## Was nach dem Stresstest passiert
+Auf der **VM** zeigt `sudo docker stats --no-stream` CPU/RAM/Netz der laufenden Container, `df -h /` freien VM-Platz. Notiere VM-Ausstattung, Last, Dauer und Messzeit. Wiederhole zu Beginn, nach zehn und nach 30 Minuten. Ein ansteigender Speicherwert kann Cache, Last oder Allokationsverhalten sein; kurzer Verlauf beweist weder Leakfreiheit noch automatisch ein Leak.
 
-- **Snapshot der VM** (vor der Demo)
-- **Daten sichern** (`pg_dump` für den Notfall)
-- **Demo-Skript finalisieren** (siehe [Hands-on Demo-Skript](hands-on-demo-skript.md))
+Es gibt hier **keine universellen Grenzen** wie «Backend <200 MB, sonst Leak» oder «jede Anfrage <100 ms». Bei auffälligem Wachstum Verlauf/Logs sichern, Last begrenzen und mit Trainer eine Hypothese prüfen. Vor einem notwendigen Neustart Beobachtung sichern; nicht die Ursache durch spontane Resetserien verdecken.
 
-## Weiterführend
+## QoS, Session und Persistenz ehrlich lesen
 
-- [Hands-on: Stresstest](hands-on-stresstest.md) – der nächste
-  praktische Schritt
-- [Hands-on: Demo-Skript](hands-on-demo-skript.md) – was am
-  Abend zeigen
-- [Gemeinsame Demo-Show](gemeinsame-demo.md) – die Demo mit
-  AE-Teams um 16:30
+Aktuelle Firmware nutzt PubSubClient-Publish mit QoS 0. Das Backend kann QoS 1 abonnieren, hebt aber den Publisher nicht an. Der gelesene Backendpfad richtet keine explizit persistente MQTT-Session ein. Brokerpersistenz ist aktiviert, aber weder Retain noch Persistenz erfindet während Ausfällen fehlende Publishes oder garantiert nachträgliche Zustellung.
+
+Erwarte beim Wiederanlauf daher **bestehende DB-Daten + neue erfolgreiche Nachrichten**. Dokumentiere Unterbruch und Lücken. Ein vom Strom getrennter Sensor erzeugt währenddessen keine normalen Messungen; das Backend muss dafür nicht automatisch einen bestimmten Fehlertext loggen. Zeitstempel entstehen im Backend/DB-Pfad, nicht aus einer gesicherten Sensoruhr.
+
+## Sicherer Testbetrieb und Sicherung
+
+Nur eigene Umgebung, angekündigtes Fenster, Zustimmung aller aktuell Nutzenden. Referenz bleibt getrennt; ein gemeinsamer Host darf nicht zum Störtestziel werden. Ein einzelner eigener Sensor-/Backendunterbruch genügt; keine AP-/Serverausfälle improvisieren. AE-Tests Tag 4 sind freiwillig.
+
+**Backup** kopiert Daten für Wiederherstellung; **Restore** prüft tatsächliche Rücklesbarkeit. Ein benanntes Docker-Volume überlebt normale Containerneuanlage, ist aber kein Backup. VM-Snapshot gehört zum tatsächlichen Hypervisor und benötigt passenden Konsistenz-/Betriebsrahmen. Timeshift ist kein VM-Snapshot und kein automatisch konsistenter PostgreSQL-Dump.
+
+Die Praxis sichert DB-Daten privat und stellt sie in eine **separate leere Ziel-DB** wieder her, nie über die aktive DB. Kein routinemässiges `down` mit Volume-Löschung und kein `prune` als Fehlerhilfe.
+
+## Selbstcheck und nächster Schritt
+
+Erkläre eine Planrechnung je Serial/Sensortyp, den Unterschied von MQTT-Empfang und Speicherung und was nach einem Restart tatsächlich geprüft werden muss. Formuliere Soll vor Ist in [Betriebsvorlage](../vorlagen.md#betriebs-und-testprotokoll).
+
+**Weiter:** [Betriebstest-Praxis](hands-on-stresstest.md) → [Demo-Skript](hands-on-demo-skript.md).

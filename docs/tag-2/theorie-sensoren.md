@@ -1,6 +1,6 @@
 # Theorie: Sensoren
 
-## :material-target: Ziel dieses Input-Blocks (45 Min)
+## :material-target: Ziel im Sensor-/Netzinput
 
 Du verstehst, **welche Sensoren** am SuvaSense-Board hängen, **was
 sie messen** und **wie sie technisch angeschlossen** sind. Nach
@@ -22,14 +22,13 @@ Vollständige Spezifikationen in [Sensoren](../projekt/sensoren.md).
 
 ## Wie sind sie verkabelt?
 
-```
-ESP32 DevKitC v4
+```text
+Beispiel: klassischer ESP32-Aufbau, tatsächliche Pins mit Trainer bestätigen
   ├── 3.3V ──┬── BME680 VCC
   ├── GND ───┬── BME680 GND ─── MPU6050 GND ─── VEML7700 GND
   ├── GPIO21 (SDA) ─── alle drei Sensoren SDA
   ├── GPIO22 (SCL) ─── alle drei Sensoren SCL
-  ├── GPIO2 ─── Onboard-LED
-  └── GPIO5/4 ─── 2× WS2813 RGB-LEDs
+  └── LED-Pin ─── 2 RGB-LEDs; Firmwarealias D2, boardabhängig
 ```
 
 **Wichtige Regel:** Alle drei Sensoren teilen sich den gleichen
@@ -45,59 +44,38 @@ nur einmal vorkommt.
    nicht ändern.
 2. **Pull-Ups** – I2C braucht Pull-Ups auf SDA/SCL. Die
    Breakout-Boards haben sie typischerweise on-board. Falls nicht:
-   4.7 kΩ zwischen SDA→3.3V und SCL→3.3V löten (oder
-   Breakout-Board tauschen).
+    prüft die Hardwarebetreuung passende Widerstände und Board. PE lötet oder verdrahtet nicht ungefragt um.
 3. **I2C-Adressen** sind **hardcoded** im Sensor-Chip. Manche
    Module (vor allem BME680) haben Alternativen via Jumper
-   oder Lötbrücke. Im Zweifelsfall: I2C-Scanner laufen lassen.
-4. **Sampling-Rate** ist 10 Sekunden pro Bundle. Schneller ist
+    oder Lötbrücke. Im Zweifelsfall vorhandenen Selbsttest unter Anleitung nutzen; Scanner-Sketch/Flashen bleibt Traineraufgabe.
+4. **Publishintervall** ist standardmässig 10 Sekunden. Schneller ist
    möglich, erzeugt aber Last.
 5. **System-Felder** (uptime, cpu_temp, free_heap, rssi) sind
    **kein** Sensor, sondern interne ESP32-Telemetrie. Sie sind
-   im Payload immer dabei und helfen beim Debugging.
+    bei aktivierter Systemtelemetrie dabei und helfen beim Debugging.
 
 ## Live-Demo: Was zeigen die Sensoren gerade?
 
-Im Hands-on (oder jetzt, falls du schon Zugang hast) kannst du
-im Arduino IDE den **Serial Monitor** öffnen (`Ctrl+Shift+M`,
-Baud 115200) und ein Live-Bild der Sensordaten sehen:
-
-```
-=== Boot 47s, free heap 198432, RSSI -54 dBm ===
-BME680:   temp=23.4  hum=51  press=1013.2  gas=145
-VEML7700: lux=245.3  white=199
-MPU6050:  acc=0.12,-0.03,9.81  gyro=0.10,0.20,-0.10  ang=1.5,-0.8,0.3
-```
-
-Das ist genau das, was später per MQTT rausgeht – du siehst es
-schon lokal, bevor der Broker involviert ist. Super fürs
-Debugging.
+Im [Netzwerk-Hands-on](hands-on-netzwerk.md#3-sensorverbindung-unter-anleitung-prufen-und-anpassen) öffnest du den Monitor mit 115200 Baud, sendest im 5-Sekunden-Fenster `bootloader` und nutzt danach bei Bedarf `selftest` oder `stream`. Der Sensorstream ist nur im Bootloader verfügbar und enthält JSON-Objekte aktivierter, initialisierter Sensoren. MQTT-Empfang wird separat im Runtime-Betrieb nachgewiesen; keine festen dekorativen Logtexte voraussetzen.
 
 ## Häufige Fehler
 
 1. **Sensor wird nicht erkannt** → I2C-Adresse prüfen (BME680
    manchmal `0x76` statt `0x77`), Kabel prüfen, Pull-Ups
-   prüfen, Stromversorgung prüfen. Diagnose: **I2C-Scanner**-
-   Sketch listet alle erkannten Adressen.
-2. **BME680 liefert `gas = 0`** – das ist kein Fehler, sondern
-   normal bei fabrikfrischen Sensoren. Der Gas-Widerstand
-   braucht ~24 h "Einbrennzeit" im normalen Raumklima, um
-   sinnvolle Werte zu liefern.
+    prüfen lassen. Diagnose mit vorhandenem Firmware-Selbsttest; Reparatur/Flashen bei Trainer.
+2. **BME680 liefert `gas = 0`** – Messzustand, Initialisierung und Datenblatt mit Trainer prüfen. Nicht pauschal als normal oder als gesunde Luft interpretieren. Gaswiderstand ist kein gemessener CO₂-ppm-Wert.
 3. **MPU6050 meldet sich mit `0x69` statt `0x68`** – manche
-   Module haben einen AD0-Jumper. Im Code die Adresse anpassen.
-4. **VEML7700 misst immer 0 Lux** – entweder komplett dunkel
-   (Keller ohne Fenster) oder Sensor sitzt verkehrt herum
-   (VEML7700 hat eine **Vorderseite**, die zum Licht zeigen muss).
+    Module haben einen AD0-Jumper. Bestand mit Trainer abgleichen, keine Firmwareänderung als Pflicht.
+4. **VEML7700 misst 0 Lux** – Abdunklung/Ausrichtung und Initialisierung mit Trainer prüfen; ein Nullwert beweist keine bestimmte Ursache.
 5. **Sensor liefert plausible Werte, aber später nur noch 0 oder
-   `null`** – Kabelbruch oder Wackelkontakt. Gerät neu
-   einstecken, Kabel tauschen.
+   `null`** – möglichen Lese-/Versorgungsfehler und Datenumwandlung mit Trainer prüfen; Kabelbruch ist nur eine Hypothese. Nicht als gültige 0-Grad-Messung behandeln.
 
 ## Was als nächstes
 
 Im Hands-on danach:
 
 - [Hands-on: Netzwerk vorbereiten](hands-on-netzwerk.md) – IP-Adressen
-  im Schulungs-LAN vergeben, damit der Broker erreichbar ist
+   im Schulungs-LAN prüfen, damit der Broker erreichbar ist
 - [Hands-on: Broker aufsetzen](hands-on-broker.md) – Mosquitto
   starten, erstes MQTT-Publish beobachten
 

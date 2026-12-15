@@ -1,120 +1,56 @@
-# Architektur (4 Schichten)
+# Architektur – vier fachliche Schichten
 
-## Gesamtbild
+## Host, VM und Container
 
-Die SuvaSense-Plattform hat **vier klar getrennte Schichten**, die
-jeweils von einem anderen Team betrieben werden. Diese Seite ist
-die **Schnellreferenz für die Architektur** – für die ausführliche
-Doku pro Schicht siehe die verlinkten Detailseiten.
+Der bereitgestellte **physische Host** betreibt über einen Hypervisor die **Debian-VM** mit eigenem Betriebssystem. Darin laufen vier Docker-Container, die den VM-Kernel teilen. «Vier Schichten» bezeichnet die fachlichen Aufgaben, nicht vier physische Rechner oder vier Teams.
 
 ```mermaid
 graph TB
-    subgraph "1. Hardware (PE)"
-        A1[ESP32 DevKitC v4]
-        A2[BME680 / MPU6050 / VEML7700]
-        A1 --- A2
+    S[Vorbereiteter ESP32 oder Simulator]
+    subgraph V[Debian-VM auf bereitgestelltem Server]
+        M[Mosquitto-Container]
+        B[Backend-Container]
+        P[(PostgreSQL-Container)]
+        G[pgAdmin-Container]
+        M -->|Abonnement| B
+        B -->|SQL| P
+        G -->|SQL| P
     end
-
-    subgraph "2. MQTT-Broker (PE)"
-        B1[Mosquitto auf Debian-Box<br/>tcp://0.0.0.0:1883]
-    end
-
-    subgraph "3. Backend (PE)"
-        C1[Go-Service<br/>HTTP :8080]
-        C2[PostgreSQL<br/>:5432]
-        C1 --> C2
-    end
-
-    subgraph "4. Web-Apps (AE)"
-        D1[AE Web-App<br/>Browser]
-    end
-
-    A1 -->|MQTT publish<br/>suva/&lt;serial&gt;/data| B1
-    B1 -->|subscribe| C1
-    C1 -->|REST API<br/>/api/v1/sensors/&lt;serial&gt;/readings| D1
+    S -->|MQTT| M
+    B -->|REST| A[AE-Browser auf anderem Laptop]
 ```
 
-## Schicht 1: Hardware (ESP32 + Sensoren)
+## 1. Sensorik
 
-- **Was:** ESP32 DevKitC v4 mit drei Sensoren am I2C-Bus
-- **Wer:** Plattformentwickler (PE) – Konfiguration und Flash
-- **Protokoll:** MQTT Publish auf `suva/<serial>/data`, QoS 1
-- **Frequenz:** alle 10 Sekunden
-- **Payload-Format:** JSON, eine MQTT-Message = ein Push-Bundle
-- **Detail:** [Sensoren](sensoren.md) und [MQTT-Vertrag](mqtt-vertrag.md)
+ESP32 mit BME680 (Temperatur/Feuchte/Druck/Gaswiderstand), MPU6050 (Bewegung) und VEML7700 (Licht). Vorbereitet durch Trainer; PE prüft/konfiguriert Verbindung unter Anleitung. Aktivierte initialisierte Sensoren liefern JSON nach [MQTT-Vertrag](mqtt-vertrag.md), typischerweise alle zehn Sekunden. Aktueller PubSubClient-Publishpfad nutzt **QoS 0**, nicht retained.
 
-## Schicht 2: MQTT-Broker (Mosquitto)
+## 2. Broker
 
-- **Was:** Eclipse Mosquitto, ein leichtgewichtiger
-  Publish/Subscribe-Broker
-- **Wer:** PE – betreibt die VM, konfiguriert den Broker
-- **Standard-Endpoint:** `tcp://0.0.0.0:1883` (anonym) im
-  Schulungs-LAN
-- **Optional:** WebSocket auf `:9001` für Browser-Clients
-- **Warum MQTT:** entkoppelt Publisher (Sensor) und Subscriber
-  (Backend), leichtgewichtig (~100 KB Binary), läuft auf
-  kleinster Hardware
+Mosquitto verteilt Nachrichten zwischen Publishern und Subscribern. An Tag 2 startet PE nur diesen Service aus dem vorhandenen Compose. An Tag 3 bleibt es **derselbe Broker**. Backend abonniert `suva/+/data`, Toolclients können zusätzlich beobachten. `0.0.0.0` ist eine **Bind-Adresse**, kein Ziel für Sensor oder Laptop.
 
-## Schicht 3: Backend (Go) + Datenbank (Postgres)
+## 3. Backend und Datenbank
 
-- **Was:** Go-Service, abonniert `suva/+/data` am Broker,
-  persistiert jedes Push-Bundle in Postgres, exponiert eine
-  REST-API
-- **Wer:** PE – deployed als Docker-Container
-- **REST-Endpunkt:** `http://<host>:8080/api/v1/...`
-- **Datenbank-Schema:**
-  - `sensors` (id, serial_number, first_seen_at, last_seen_at,
-    status, …)
-  - `readings` (sensor_id, sensor_type, recorded_at, temp_c,
-    hum_pct, …) – eine Zeile pro Sensortyp pro MQTT-Message
-- **Detail:** [SuvaSense-Backend-README](https://github.com/HeiligerG/SuvaSense/tree/main/Backend)
+Das Go-Backend liest Seriennummer aus dem Topic, dekodiert JSON, aktualisiert `sensors` und schreibt in einer Transaktion pro vorhandenem Sensortyp eine Zeile in `readings`. `recorded_at` entsteht im Backend/DB-Pfad, nicht als gesicherte Geräte-Messzeit. Die API gruppiert gleiche Empfangs-/Transaktionszeiten zu **PushBundles**. MQTT-Eingabe und REST-Ausgabe sind **nicht dasselbe JSON**.
 
-## Schicht 4: Web-Apps (AE)
+`sensors.status` ist **keine DB-Spalte**: Die API berechnet online/offline aus `last_seen_at` und dem konfigurierten Zeitfenster. Das hat nichts mit gut/kritisch/schlecht nach R1 zu tun. Der aktuelle Schreibpfad bietet keine behauptete QoS-Deduplizierung; siehe [PostgreSQL-Theorie](../tag-3/theorie-postgres.md).
 
-- **Was:** Browser-basierte Web-Apps, die Daten über die
-  REST-API laden
-- **Wer:** Applikationsentwickler (AE)
-- **Konsumiert:** `GET /api/v1/sensors`, `GET /api/v1/sensors/{serial}/readings`
-- **Unabhängig:** welche Schicht 1–3 macht, ist für die Web-App
-  irrelevant – sie sieht nur die API
+## 4. Web-App
 
-## Datenformat (gilt für alle Schichten)
+AE lädt Sensorliste und Messwerte über HTTP. PE weist die API auch von einem anderen Laptop im Browser nach. `/health` allein prüft nur den HTTP-Handler, nicht Ingest oder aktuelle Messungen. Bekannte Formatabweichungen einzelner AE-Beispiele gehen separat an AE-Trainer.
 
-Eine MQTT-Message vom Sensor enthält **ein Push-Bundle** – ein
-Snapshot aller Sensortypen, die der ESP in dieser Message
-mitgeschickt hat:
+## Adressen und Ports im vorhandenen Compose
 
-```json
-{
-  "serial_number": "SN12345",
-  "recorded_at": "2026-08-06T10:30:00Z",
-  "source_topic": "suva/SN12345/data",
-  "readings": {
-    "bme680":   { "temp_c": 23.4, "hum_pct": 51, "press_hpa": 1013.2, "gas_kohm": 145.6 },
-    "veml7700": { "lux": 245.3, "white_raw": 198.7 },
-    "mpu6050":  { "acc": { "x": 0.1, "y": 0.2, "z": 9.8 }, "...": "..." },
-    "system":   { "uptime_s": 120, "cpu_temp_c": 42, "free_heap_bytes": 215000, "rssi_dbm": -55 }
-  }
-}
-```
+| Verbindung | Ziel aus diesem Kontext |
+|---|---|
+| Laptop/Sensor → Broker | Tatsächliche VM-Adresse, TCP 1883; Firmware **Host ohne URL**, Port separat |
+| VM-Toolclient → Broker | `127.0.0.1:1883` (veröffentlichter Port) |
+| Backend → Broker | `tcp://mosquitto:1883` in `MQTT_BROKER_URL` |
+| Backend/pgAdmin → DB | `postgres:5432` im Compose-Netz |
+| Laptop → API | `http://VM_ADRESSE:8080/api/v1` |
+| Laptop → pgAdmin | `http://VM_ADRESSE:5050`, nur freigegebene Verwaltung |
 
-Die Details pro Sensortyp stehen in [Sensoren](sensoren.md).
-Die Felder-Namen, die die Datenbank erwartet, stehen in
-[MQTT-Vertrag](mqtt-vertrag.md).
+Vorhandenes Compose veröffentlicht **1883, 9001 (WebSocket), 8080, 5432 und 5050** an der VM. PostgreSQL ist somit nicht automatisch intern geschützt. Trainer begrenzt Zugriff im isolierten Kursnetz gezielt; Browser-App benötigt keinen DB-Zugang und keinen MQTT-WebSocket. Auf dem Laptop zeigt `localhost` immer auf den Laptop. In einem Container zeigt es auf genau diesen Container, nicht den Nachbarservice.
 
-## Wer macht was?
+Die Konfiguration samt `Backend/.env` ist [vor jedem Compose-Aufruf](../start/setup.md#sicherer-compose-einstieg-fur-alle-folgenden-tage) Voraussetzung. Anonymer MQTT- und unverschlüsselter Lernbetrieb sind keine Produktionsfreigabe. Brokerpersistenz und Sessions garantieren keinen Nachtransport; [Tag 4](../tag-4/theorie-stresstest.md) prüft begrenzte Aussagen praktisch.
 
-| Schicht | Wer | Konkret |
-|---|---|---|
-| 1. Hardware | PE | Sensoren verkabeln, Seriennummer setzen (Firmware ist schon geflasht) |
-| 2. Broker | PE | Mosquitto in Docker-Container starten, Port 1883 freigeben |
-| 3. Backend | PE | Docker-Stack (Backend + Postgres + pgAdmin) starten, Endpoints testen |
-| 4. Web-App | AE | REST-API konsumieren, Dashboard bauen |
-
-## Weiterführend
-
-- [Sensoren](sensoren.md) – Detail zu BME680, MPU6050, VEML7700
-- [MQTT-Vertrag](mqtt-vertrag.md) – Topic, Payload, QoS
-- [Tag 2 Theorie: Sensoren](../tag-2/theorie-sensoren.md) – Input-Variante für den Unterricht
-- [Tag 2 Theorie: MQTT](../tag-2/theorie-mqtt.md) – Input-Variante
-- [Tag 2 Theorie: Netzwerk](../tag-2/theorie-netzwerk.md) – Input-Variante
+**Weiter:** [MQTT-Vertrag](mqtt-vertrag.md), [Tag 1](../tag-1/index.md). Die Entscheidung für diesen Pfad steht in [ADR-0001](../adr/0001-lernplattform.md).

@@ -1,247 +1,134 @@
-# Hands-on: Docker-Stack starten
+# Hands-on: Denselben Stack ergänzen
 
-## :material-target: Ziel
+## Ziel und Voraussetzungen
 
-Am Ende des Hands-on läuft der **komplette SuvaSense-Stack** als
-4 Docker-Container auf der Debian-Box. Du kannst:
+Du ergänzt den Tag-2-Broker um Backend, DB und pgAdmin. Geplant: 30 Minuten Vorprüfung, 90 Minuten Start/erste Speicherung und anschliessende Gegenprobe im Tagesplan. SSH-Zugang, freigegebener Commit, Docker/Compose, Paket-/Imagezugriff und **gültige private `Backend/.env`** sind Voraussetzung.
 
-- `docker compose ps` ausführen und siehst 4 laufende Services
-- pgAdmin im Browser öffnen und das Schema prüfen
-- Eine Test-Message via `mosquitto_pub` schicken und in pgAdmin
-  sehen, wie sie persistiert wird
+Alle `dc`-Befehle laufen auf der **VM im SuvaSense-Root**, mit [frisch definierter Funktion](../start/setup.md#sicherer-compose-einstieg-fur-alle-folgenden-tage). Sie validiert vor jedem Aufruf das Modell. Keine env-Inhalte oder aufgelöste Compose-Konfiguration in Terminalaufnahmen zeigen.
 
-## :material-clock-outline: Dauer
+## 1. Bestand und private Werte gegenprüfen
 
-90 Minuten (inkl. erster End-to-End-Test)
+1. Nicht erneut klonen: vorhandenen Pfad und freigegebenen Commit prüfen, kein unbesprochenes Update.
+2. `Backend/.env` im privaten Editor mit Trainer prüfen: `DATABASE_URL` zu **`postgres:5432`** mit passenden lokalen Zugangswerten, `MQTT_BROKER_URL=tcp://mosquitto:1883`, `DB_SCHEMA_PATH=/app/schema.sql`. Dockerfile verwendet `/app` und kopiert das Schema dorthin. HTTP-Bind/Port müssen zum Mapping passen. Details: [Konfiguration](../start/setup.md#private-laufzeitkonfiguration-vor-dem-ersten-compose-aufruf).
+3. `git ls-files -- Backend/.env` darf im sicheren Arbeitsstand keinen Pfad zeigen; `git check-ignore -v Backend/.env` muss eine wirksame passende Ausschlussregel bestätigen, etwa die vorhandene `.env`-Regel aus `Backend/.gitignore`. Ein zusätzlicher lokaler Ausschluss ist dann nicht nötig. Schon versioniert? Nicht übergehen, Trainer stellt sicheren Stand bereit.
+4. Ports prüfen, bevor weitere Dienste starten:
 
-## :material-book-open-outline: Voraussetzungen
+    ```bash
+    sudo ss -ltnp '( sport = :1883 or sport = :9001 or sport = :8080 or sport = :5432 or sport = :5050 )'
+    sudo docker ps --format 'table {{.Names}}\t{{.Ports}}\t{{.Status}}'
+    dc ps
+    ```
 
-- Debian-Box läuft (von Tag 1 Hands-on)
-- Docker und docker compose installiert
-- Du bist per SSH auf der Box (oder direkt am Terminal)
-- Theorie-Block: [Docker](theorie-docker.md) und
-  [Postgres](theorie-postgres.md) gelesen
+    1883/9001 dürfen vom **eigenen bisherigen Broker** belegt sein. Andere Belegungen mit Eigentümer klären; nicht fremde Dienste stoppen oder Portwechsel beiläufig vornehmen. Bestehende Compose-Datei veröffentlicht auch DB 5432, deshalb Netzfreigaben mit Trainer begrenzen.
 
-## Schritt 1: SuvaSense-Repo auschecken (auf der Debian-Box)
+## 2. Vollständigen Stack starten
 
-```bash
-cd ~
-git clone https://github.com/HeiligerG/SuvaSense.git
-cd SuvaSense
-ls -la
-```
-
-Du solltest sehen:
-
-```
-Backend/
-Firmware/
-docker-compose.yml
-mosquitto.conf
-...
-```
-
-## Schritt 2: Stack starten
+**VM, Root des vorhandenen Checkouts, `dc` definiert:**
 
 ```bash
-# Im SuvaSense-Root-Verzeichnis
-docker compose up -d --build
+dc config --quiet
+dc up -d --build
+dc ps
+dc logs --tail=80 postgres backend
 ```
 
-Was passiert:
+`--build` baut das Backend aus `Backend/Dockerfile`, die übrigen Images kommen aus der Registry. `-d` bedeutet Hintergrundbetrieb. Image-/Go-Moduldownloads und Hardware beeinflussen die Dauer, kein fixes Sekundenversprechen. Der Broker bleibt derselbe Service mit seinen Volumes.
 
-- `--build` baut das `backend`-Image lokal (Go-Code → Binary)
-- `-d` startet im Hintergrund
-- Die anderen 3 Images (mosquitto, postgres, pgadmin) werden
-  aus Docker Hub geladen, falls nicht lokal vorhanden
-
-Dauert beim ersten Mal 1–3 Minuten. Bei späteren Starts nur
-Sekunden, weil die Images gecacht sind.
-
-## Schritt 3: Status prüfen
+Erwartung: `mosquitto`, `postgres`, `backend`, `pgadmin` sind aktiv, PostgreSQL-Healthcheck ist erfolgreich. Das Backend initialisiert das Schema aus dem konfigurierten Pfad. «running» allein genügt nicht: Logs auf Start-/DB-/MQTT-Fehler prüfen. `depends_on` mit DB-Healthcheck hilft beim Start, garantiert nicht spätere Verfügbarkeit.
 
 ```bash
-docker compose ps
+curl -fsS http://127.0.0.1:8080/health
 ```
 
-Erwartete Ausgabe (alle 4 Services `running`):
+Auf der **VM** erwartet: `{"status":"ok"}`. Dieser Handler prüft nicht selbst MQTT-Ingest oder DB-Inhalt. Deshalb folgen Schema und neue Nachricht.
 
-```
-NAME                STATUS              PORTS
-suvasense-backend    running             0.0.0.0:8080->8080/tcp
-suvasense-mosquitto  running             0.0.0.0:1883->1883/tcp, 0.0.0.0:9001->9001/tcp
-suvasense-pgadmin     running             0.0.0.0:5050->80/tcp
-suvasense-postgres    running             5432/tcp (kein Host-Mapping)
-```
+## 3. pgAdmin verbinden und Schema lesen
 
-Falls ein Service nicht läuft: `docker compose logs <service-name>` zeigt den Fehler.
+**Laptopbrowser:** `http://VM_ADRESSE:5050` mit echter VM-Adresse öffnen; Anmeldedaten vom geschützten lokalen Weg. Kein Default-Login aus Unterlagen raten.
 
-## Schritt 4: Backend-Health-Check
+In pgAdmin: Servers → Register → Server. Name frei, Connection:
+
+- Host **`postgres`**, Port **5432** (pgAdmin ist selbst Container im gleichen Compose-Netz).
+- Datenbank/Benutzer/Passwort gemäss privater lokaler Verteilung, nicht aus dieser Doku.
+- Danach bestätigte DB → Schemas → public → Tables öffnen: `sensors`, `readings`.
+
+Alternativ **VM-Aufruf, psql läuft im Postgrescontainer**. Die Shell im Container liest die bereits gesetzten DB-Namen aus der Umgebung, ohne sie auszugeben:
 
 ```bash
-curl http://localhost:8080/health
+dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-Sollte zeigen: `{"status":"ok"}` (oder ähnliches, je nach
-Backend-Implementierung).
+In **psql** (keine Bash-Befehle):
 
-Falls die Antwort kommt: **Backend läuft**. Falls nicht: erst
-Schritt 7 (Logs).
-
-## Schritt 5: pgAdmin im Browser öffnen
-
-Browser auf deiner Debian-Box (oder per SSH-Tunnel vom
-Laptop):
-
-```
-http://<debian-box-ip>:5050
+```text
+\dt
+\d sensors
+\d readings
+\q
 ```
 
-Default-Login (vom Trainer verteilt):
+Erwartet: beide Tabellen; Messspalten u. a. `temp_c`, `hum_pct`, `sensor_type`, `recorded_at`. **Keine `sensors.status`-Spalte**. API-Status wird separat berechnet. Bei Passwortabfrage den vorgesehenen geschützten Weg nutzen, kein Passwort in Kommandozeile/Protokoll.
 
-- Email: `admin@local`
-- Passwort: (siehe Trainer-Briefing)
+## 4. Erste neue Nachricht und DB-Zeile
 
-Beim ersten Login: rechtsklick auf "Servers" → "Register" →
-"Server...":
-
-- **Tab General:** Name = `SuvaSense Postgres`
-- **Tab Connection:**
-  - Host: `postgres` (das ist der Docker-Service-Name, nicht `localhost`!)
-  - Port: `5432`
-  - Maintenance database: `suvasense`
-  - Username: `suvasense`
-  - Password: (vom Trainer)
-
-Speichern. Du siehst jetzt die DB mit den Tabellen `sensors` und
-`readings`.
-
-!!! tip "Warum `postgres` als Hostname?"
-    Im Docker-Netz sind die Service-Namen automatisch DNS-Namen
-    auflösbar. Aus Sicht von pgAdmin (das im selben Docker-Netz
-    läuft) ist `postgres` der Hostname des Postgres-Containers.
-    **Nicht `localhost`** – das wäre der pgAdmin-Container selbst.
-
-## Schritt 6: Erste Test-Message schicken
-
-Auf der Debian-Box (in einem Terminal):
+Trainer reserviert eine freie Testserial; Beispiele mit `PE-A-TEST-001` nur nach Bestätigung verwenden. **VM, Terminal A**:
 
 ```bash
-# Test-Message via mosquitto_pub
-mosquitto_pub -t suva/SN12345/data \
-  -m '{"bme680":{"temp":23.4,"hum":51,"press":1013.2,"gas":145.6}}'
+mosquitto_sub -h 127.0.0.1 -p 1883 -t 'suva/PE-A-TEST-001/data' -v
 ```
 
-Jetzt in pgAdmin (oder direkt im Backend-Log schauen):
+**VM, Terminal B:**
 
 ```bash
-docker compose logs backend | tail -20
+date -u +%FT%TZ
+mosquitto_pub -h 127.0.0.1 -p 1883 -t 'suva/PE-A-TEST-001/data' \
+  -m '{"bme680":{"temp":23.4,"hum":50,"press":1013.2,"gas":145.6}}'
+dc logs --tail=50 backend
 ```
 
-Du solltest sehen:
+Erwartet: Toolsubscriber sieht die Nachricht. Aktueller Ingest-Code loggt bei erfolgreichem Schreibpfad `ingest ok serial=... topic=...`; bei abweichendem Stand tatsächliche Ausgabe lesen. **Zusätzlich DB prüfen**, nicht nur auf Logtext vertrauen.
 
-```
-ingest ok serial=SN12345 topic=suva/SN12345/data
-```
-
-In pgAdmin: `sensors` und `readings` Tabellen öffnen → Refresh
-Button → eine Zeile sollte da sein.
-
-## Schritt 7: Logs lesen (Debugging-Werkzeug)
-
-Wenn etwas nicht funktioniert, sind die Logs dein Freund:
-
-```bash
-# Alle Services gleichzeitig (interleaved)
-docker compose logs -f
-
-# Nur ein Service
-docker compose logs -f backend
-docker compose logs -f postgres
-docker compose logs -f mosquitto
-docker compose logs -f pgadmin
-
-# Letzte 100 Zeilen (kein follow)
-docker compose logs --tail=100 backend
-```
-
-Mit `Ctrl+C` brichst du `logs -f` ab.
-
-## Schritt 8: Schema in pgAdmin prüfen
-
-In pgAdmin:
-
-- Links: `Servers` → `SuvaSense Postgres` → `Databases` →
-  `suvasense` → `Schemas` → `public` → `Tables`
-- Du solltest sehen: `sensors`, `readings`
-- Rechtsklick auf `sensors` → "View/Edit Data" → "All Rows"
-  → eine Zeile mit `serial_number = 'SN12345'` sollte da sein
-- Ebenso für `readings`: eine Zeile mit `sensor_type = 'bme680'`
-
-!!! success "Wenn du das siehst, läuft der Stack"
-    Herzlichen Glückwunsch. Der Backend-Service nimmt MQTT-
-    Messages entgegen und persistiert sie in Postgres.
-
-## Schritt 9: SQL-Query direkt in pgAdmin
-
-Klicke auf "Query Tool" oben. Probier:
+Im **pgAdmin Query Tool** der richtigen DB, Testserial vorher passend ersetzen:
 
 ```sql
--- Welche Sensoren sind bekannt?
-SELECT serial_number, status, first_seen_at
+SELECT serial_number, first_seen_at, last_seen_at, last_topic
 FROM sensors
-ORDER BY first_seen_at DESC;
+WHERE serial_number = 'PE-A-TEST-001';
 
--- Letzte 10 Messungen
-SELECT s.serial_number, r.sensor_type, r.temp_c, r.hum_pct, r.recorded_at
+SELECT r.id, s.serial_number, r.sensor_type,
+       r.temp_c, r.hum_pct, r.recorded_at, r.source_topic
 FROM readings r
-JOIN sensors s ON r.sensor_id = s.id
+JOIN sensors s ON s.id = r.sensor_id
+WHERE s.serial_number = 'PE-A-TEST-001'
 ORDER BY r.recorded_at DESC
 LIMIT 10;
 ```
 
-Falls die SQL-Befehle Ergebnisse zeigen: **du verstehst Postgres
-und kannst debuggen**.
+Erwartet: zugehöriger Sensor und neue `bme680`-Zeile mit 23,4 °C / 50 %, passendem Topic und aktueller DB-Zeit. Notiere ID/Zeit/Werte als Vergleich für Tag 4. Das ist Simulation, kein realer Hardwarebeweis. Bei echtem Sensor gleiche Abfrage mit dessen Serial und tatsächlichen Werten wiederholen.
 
-## Verifikation
+## 5. Logs gezielt lesen und Selbstcheck
 
-Am Ende dieser Hands-on hast du:
+**VM im Root mit `dc`:**
 
-- [ ] SuvaSense-Repo auf der Debian-Box geklont
-- [ ] `docker compose ps` zeigt 4 laufende Services
-- [ ] `curl http://localhost:8080/health` antwortet 200
-- [ ] pgAdmin ist im Browser erreichbar
-- [ ] Du hast eine Test-Message mit `mosquitto_pub` geschickt
-- [ ] In pgAdmin ist die Zeile in `sensors` und `readings` sichtbar
-- [ ] Du kannst die wichtigsten SQL-Queries schreiben
+```bash
+dc logs --tail=100 backend
+dc logs --tail=100 postgres
+dc logs --tail=100 mosquitto
+dc logs --tail=50 pgadmin
+```
 
-## Häufige Probleme
+Bei Bedarf `dc logs -f backend` live verfolgen, Ctrl+C beendet nur die Logansicht. Logs vor Weitergabe auf Konfigurations-/Verbindungsdaten prüfen und bereinigen.
 
-??? failure "Port 8080 already in use"
-    Auf der Debian-Box läuft schon was auf 8080. Lösung: in
-    `docker-compose.yml` den Port-Mapping auf z. B. `18080:8080`
-    ändern, dann `docker compose up -d` neu starten.
+| Fehler | Nächster Check, kein pauschaler Reset |
+|---|---|
+| `.env` fehlt | Verzeichnis und private Vorlage, bereits vor Compose nötig |
+| DB-Verbindung scheitert | Containerhost `postgres`, Port 5432, DB/Zugänge, DB-Health; bestehende Volumes beachten |
+| Passwort nach Änderung scheinbar alt | PostgreSQL-Initialwerte erzeugen nicht automatisch neue Benutzer in vorhandener DB; Trainer klärt gezielte Änderung, **kein Volume löschen** |
+| Schema nicht gefunden | `DB_SCHEMA_PATH` gegen `/app/schema.sql` im Dockerfile prüfen |
+| Backend erreicht MQTT nicht | `tcp://mosquitto:1883`, Brokerzustand und Topic prüfen |
+| pgAdmin-Verbindung scheitert | Aus dessen Container `postgres`, nicht Laptop-/Container-`localhost` |
+| Build scheitert | Ersten Fehler, Architektur, Modul-/Registryzugriff mit Trainer prüfen; kein neues Deployment erfinden |
 
-??? failure "pgAdmin zeigt 'Connection refused' bei postgres:5432"
-    Postgres-Container läuft noch nicht. `docker compose ps` – ist
-    postgres `running` oder `health: starting`? Healthcheck in
-    `docker-compose.yml` braucht ~10 s nach erstem Start.
+DoD: Jede Person zeigt eine eigene Stack-/Schema-/Datenprüfung und erklärt die Ausgabe. Vier laufende Dienste plus **neue DB-Zeile** sind nachgewiesen; REST/Browser noch separat. Ergebnis in `arbeitsnachweis.md` und `verbindung.md` ergänzen.
 
-??? failure "Test-Message kommt im Backend-Log, aber nicht in pgAdmin"
-    Cache-Problem in pgAdmin → rechtsklick auf Tabelle → "View/Edit
-    Data" → "All Rows" → nochmal refresh. ODER: Backend-Log zeigt
-    einen Fehler beim INSERT (z. B. "duplicate key")?
-
-??? failure "Permission denied beim Klonen des Repos"
-    SSH-Keys nicht eingerichtet. Lösung: Git-URL mit Token nutzen
-    oder `https://github.com/HeiligerG/SuvaSense.git` mit
-    öffentlichem Read-Zugriff (falls aktiviert).
-
-## Was du NICHT machst (heute)
-
-- ❌ Mit echten ESP32 testen – kommt nächste Hands-on
-- ❌ API-Endpoints im Detail erkunden – Tag 4
-
-## Nächster Schritt
-
-Zurück zum [Tagesplan](index.md) → [Hands-on: Integration](hands-on-integration.md).
+**Weiter:** [Integration und U3](hands-on-integration.md).

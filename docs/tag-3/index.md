@@ -1,85 +1,47 @@
-# Tag 3 – 10. August
+# Tag 3 – Vom Broker zur geprüften API
 
-## :material-target: Tagesziel
+## Tagesziel und Voraussetzungen
 
-Am Ende des Tages ist der **komplette SuvaSense-Stack live** und
-mit **echten Sensoren** End-to-End getestet. Die AE-Apps
-zeigen Daten von deinem Backend. Die Plattform ist bereit für
-den Stresstest am Tag 4.
+Du ergänzt **denselben Compose-Stack** um PostgreSQL, Backend und pgAdmin. Du verfolgst eine Nachricht bis zur DB und REST-Antwort und prüfst den Browserzugriff von einem **anderen Laptop**. U3 enthält die vollständig geprüfte API-Adresse, Serials, Quelle, Beispielantwort und Betriebskontakt.
 
-## :material-clock-outline: Ablauf
+Benötigt: Tag-2-Broker/Nachricht, gültige private Konfiguration, freigegebener Checkout, Docker/Compose und Image-/Buildzugriff, lokale DB-/pgAdmin-Zugänge und erreichbare PE-Betreuung. Falls Tag 2 offen ist, zuerst diese Stufe abschliessen; API nicht behaupten.
 
-| Zeit | Phase | Inhalt |
-|------|-------|--------|
-| 08:00–08:15 | :material-weather-sunny: Daily | Stand-up im Team |
-| 08:15–09:00 | :material-account-multiple: Retro | Feedback von anderen Teams (45 Min) |
-| 09:00–09:30 | :material-book-open-outline: Theorie: Docker | Container, Images, Volumes, Compose |
-| 09:30–10:00 | :material-book-open-outline: Theorie: PostgreSQL | Relationale DB, JSONB, Schema |
-| 10:00–10:15 | :material-coffee: Pause | |
-| 10:15–10:30 | :material-book-open-outline: Theorie: SuvaSense-Architektur | Warum Go, Postgres, Mosquitto, MQTT |
-| 10:30–12:00 | :material-hammer-wrench: Hands-on: Docker-Stack | 4 Services starten, pgAdmin, Schema prüfen |
-| 12:00–13:00 | :material-food: Mittag | |
-| **13:00–15:00** | **:material-hammer-wrench: Integration** | **End-to-End mit echten Sensoren + Joint-Session mit AE-Teams** |
-| 15:15–16:00 | :material-clipboard-check-outline: Checkpoint | Tagesabschluss, Demo-Vorbereitung |
+## Ablauf – 390 Arbeitsminuten
 
-!!! warning "Joint-Session mit AE um 13:00"
-    Von 13:00–15:00 ist die **gemeinsame Integrations-Session**.
-    Die AE-Teams testen ihre Web-Apps gegen dein Backend. Du
-    lieferst die echten Sensordaten. Was am Tag 2 als Vertrag
-    fixiert wurde, wird jetzt **empirisch validiert**.
+| Zeit | Min. Arbeit | Auftrag und Ergebnis |
+|---|---:|---|
+| 08:00–08:15 | 15 | Stand, Aufgabenwechsel, Trainer klärt echten U3-Bedarf vor AE-Live-Anbindung |
+| 08:15–09:15 | 60 | [Docker](theorie-docker.md) / [Postgres](theorie-postgres.md): je 30 Min. mit bestehender Compose-/Schemaskizze |
+| 09:15–09:45 | 30 | [Stack Schritt 1](hands-on-docker-stack.md): private Werte/Ports prüfen, kein Brokerwechsel |
+| 09:45–10:00 | – | Pause |
+| 10:00–11:30 | 90 | [Stack-Praxis](hands-on-docker-stack.md): vier Dienste, Schema und erste gespeicherte Nachricht |
+| 11:30–12:00 | 30 | [Architektur](theorie-suvasense-architektur.md) an eigener Messkette erklären; lokale API-Gegenprobe |
+| 12:00–13:00 | – | Mittag |
+| 13:00–14:15 | 75 | [Integration](hands-on-integration.md): DB/REST zuordnen, zweiter Laptop/Browser, U3 prüfen und übergeben |
+| 14:15–14:30 | – | Pause |
+| 14:30–15:30 | 60 | Reserve/Coaching, Rollenwechsel, offene Integration; U4-Rückfragen falls verfügbar |
+| 15:30–16:00 | 30 | [Checkpoint](checkpoint.md), Ergebnisse sichern und Betrieb für Tag 4 planen |
 
-    **Vorbereitung:** bis 13:00 sollte der Docker-Stack laufen
-    und mindestens ein Sensor publishen.
+**Nicht auf 13:00 warten:** Braucht AE die Adresse früher, wählen Trainer **rechtzeitig** PE nur bei bereits bestandenem U3, sonst die vorbereitete getrennte Referenz/Datei. Diese PE-Zeiten reservieren keine AE-Unterrichtszeit. PE arbeitet weiter und zeigt U3 später als eigenen Nachweis; kein unangekündigter API-Wechsel zurück.
 
-## :material-school: Was lernst du heute?
+## Arbeitsschritte / erwartete Ausgaben
 
-- Was Docker ist und wie der SuvaSense-Stack aufgebaut ist
-  (4 Services)
-- Wie du mit docker compose einen Multi-Container-Stack startest
-  und debuggst
-- Wie eine relationale Datenbank (Postgres) funktioniert und
-  wie das SuvaSense-Schema aussieht
-- Wie du mit pgAdmin Daten prüfst und SQL-Queries schreibst
-- Wie eine MQTT-Message Schritt für Schritt bis in die Postgres-
-  Tabelle landet
-- Wie du End-to-End mit echten Sensoren testest
+1. Konfiguration/Modell vor jedem Compose-Aufruf über `dc` prüfen, nur vorhandenen Stack ergänzen. Erwartet: vier Dienste aktiv, PostgreSQL gesund, Backend ohne Startfehler.
+2. Neue vollständige Nachricht einer zugewiesenen Serial senden oder realen Sensor beobachten. Erwartet: Ingest-Nachweis **und** passende DB-Zeile mit Wert/Zeit/Typ.
+3. Sensorliste und Messwerte abfragen. Erwartet: `items[].serial_number`, Bundle mit `recorded_at` und `readings.bme680.temp_c/hum_pct`.
+4. Vom zweiten Laptop und tatsächlichen Browserkontext prüfen, U3 erstellen und technisch durch Trainer prüfen lassen. Eine funktionierende AE-Lernenden-App ist nicht Voraussetzung des PE-API-Nachweises.
 
-## :material-hammer-wrench: Was baust du heute?
+## Selbstcheck / Definition of Done
 
-- Theorie: keine praktische Arbeit
-- Hands-on: Docker-Stack starten, Schema prüfen
-- Integration: End-to-End mit echten Sensoren, AE-Apps live
-  testen
+- [ ] Vier Services desselben Stacks laufen, private env-Werte passen zu Containerhosts.
+- [ ] Eine neue Nachricht bis DB und REST verfolgt, Quelle und Zeitbedeutung erklärt.
+- [ ] `/health` nur als Teilcheck, nicht als Ingest-/DB-Beweis verwendet.
+- [ ] Zweiter Laptop plus Browserfetch nachgewiesen; vollständige API-Basisadresse inkl. `/api/v1`.
+- [ ] U3 geprüft/übergeben oder offene Stufe und aktive Referenzentscheidung dokumentiert.
+- [ ] Bekannter AE-Formatabgleich separat an AE-Trainer, keine AE-/SuvaSense-Änderung durch PE.
 
-## :material-check-all: Definition of Done
+## Hilfe, Nachweis und Weiter
 
-- [ ] Theorie: Docker verstanden (Container, Images, Compose,
-      Volumes)
-- [ ] Theorie: PostgreSQL verstanden (Tabellen, Spalten,
-      JSONB, Joins)
-- [ ] Theorie: SuvaSense-Architektur verstanden (warum diese
-      Tech-Wahl, wie kommt eine Message in die DB)
-- [ ] Docker-Stack läuft: 4 Services `running`
-- [ ] `curl /health` antwortet 200
-- [ ] pgAdmin ist im Browser erreichbar
-- [ ] Sensor publiziert → Backend schreibt → pgAdmin zeigt
-      die Daten → REST-API liefert sie aus
-- [ ] Mindestens eine AE-App hat **live** Daten vom Backend
-      angezeigt
-- [ ] Demo-Skript ist vorbereitet (für Tag 4 Nachmittag)
+Bei Fehlern schichtweise vorgehen: Container → DB-Verbindung/Schema → MQTT → gespeicherte Werte → HTTP → Browser. [Diagnosetabelle](hands-on-integration.md#hilfe-nach-stufe) nutzen. Keine pauschalen Restarts, Datenlöschungen oder neuen Adapter. Nachweis in `verbindung.md` U3 und eigenen Blockeinträgen, bereinigte DB/API-Auszüge.
 
-## :material-arrow-right: Weiter
-
-- [Theorie: Docker](theorie-docker.md) – Container, Compose
-- [Theorie: PostgreSQL](theorie-postgres.md) – relationale DB
-- [Theorie: SuvaSense-Architektur](theorie-suvasense-architektur.md) – warum diese Tech-Wahl
-- [Hands-on: Docker-Stack starten](hands-on-docker-stack.md) – 4 Services
-- [Hands-on: Integration](hands-on-integration.md) – End-to-End
-- [Checkpoint Tag 3](checkpoint.md) – Tagesabschluss
-
-## Voraussetzungen
-
-- Debian-Box läuft (von Tag 1 Hands-on)
-- Docker installiert
-- ESP32-Board vom Trainer mit Seriennummer
-- Theorie gelesen (insbesondere Docker und Postgres)
+**Weiter:** [Tag 4](../tag-4/index.md), Betrieb/Wiederanlauf prüfen und Demo vorbereiten – kein Tag-4-Pflichtevent für AE.

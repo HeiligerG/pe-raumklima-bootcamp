@@ -1,48 +1,38 @@
 # PE Raumklima Bootcamp
 
-Lernleitfaden für das **Plattformentwickler-** (= PE-) Bootcamp im
-August 2026. Die Plattformentwickler bauen, konfigurieren und
-betreiben die Sensor-Hardware (ESP32 + BME680/MPU6050/VEML7700),
-den MQTT-Broker, das Backend und die Postgres-Datenbank. Die
-Applikationsentwickler (AE) konsumieren die Daten über die
-REST-API.
+Geführter Lernleitfaden für fünf Kurstage: eine **bereitgestellte Debian-VM** übernehmen, den vorhandenen SuvaSense-Compose-Broker starten, denselben Stack ergänzen und Nachricht → DB → REST → Browser nachweisen. Bekannte Firmware ist vorbereitet; Hypervisor-Neuaufbau und Firmwareentwicklung sind keine Pflichtaufgaben. Reale Ausstattung und Zugänge bestätigt das Trainerteam lokal.
 
-## Inhalte
+## Einstieg und Reihenfolge
 
-- **[Start](https://heiligerg.github.io/pe-raumklima-bootcamp/start/willkommen/)** – Willkommen, Setup, Git Basics
-- **[Projekt](https://heiligerg.github.io/pe-raumklima-bootcamp/projekt/ueberblick/)** – Architektur, Hardware, MQTT-Vertrag, Docker, DB
-- **Tag 1–5** – Theorie + Hands-on für jeden Tag (06.–12.08.)
-- **Trainer** – Hinweise, Tagesplanung, Fallbacks
+- [Überblick](docs/index.md) → [Willkommen](docs/start/willkommen.md) → [Arbeitsweise](docs/start/arbeitsweise.md) → [Setup](docs/start/setup.md).
+- [Projekt/Architektur](docs/projekt/ueberblick.md) und [MQTT-/API-Vertrag](docs/projekt/mqtt-vertrag.md).
+- [Tag 1](docs/tag-1/index.md): SSH, Linux und Werkzeuge; [Tag 2](docs/tag-2/index.md): Broker/Nachricht U2; [Tag 3](docs/tag-3/index.md): vollständige API U3.
+- [Tag 4](docs/tag-4/index.md): Betrieb U5 und Demo-Paket U6; [Tag 5](docs/tag-5/index.md): vorbereitete Demo und Abschluss.
+- [Kopierbare Vorlagen](docs/vorlagen.md), [Übergaben U0–U6](docs/zusammenarbeit.md), [Trainer-Vorbereitung/Generalprobe](docs/start/vorbereitung.md), [Changelog](docs/changelog.md).
 
-## Schwester-Repos
+Täglich **08:00–16:00**, Mittag 12:00–13:00, zwei 15-Minuten-Pausen: **390 Arbeitsminuten**, keine Abendaufgaben. Jede Person führt eigene Schritte aus und zeigt/erklärt Ergebnisse. AE bleibt eigenständig; Tag 4 keine Pflicht-Demo, AE-Tests freiwillig. Getrennte Trainer-Referenz und Datei sichern den AE-Fortschritt.
 
-| Repo                                       | Inhalt                                                | Wer arbeitet hier               |
-|--------------------------------------------|-------------------------------------------------------|---------------------------------|
-| `ae-raumklima-bootcamp`                     | Lernleitfaden für die AE (Web-App)                    | Trainer (Doku)                  |
-| `ae-raumklima-bootcamp-codebase`           | Lernenden-Code (Web-App)                              | AE-Lernende                     |
-| `SuvaSense`                                | Hardware, Firmware, Backend, Broker, DB               | PE-Lernende, Trainer (Plattform)|
+## Verbindlicher Abstimmungskontext
 
-## Deployment
+SuvaSense enthält Firmware, Backend und Compose. AE baut individuelle Web-Apps; EDB erarbeitet Bedarf, Regeln und Tests. Das **neue** EDB-Runbook `edb-raumklima-bootcamp/docs/{projekt,regeln,zusammenarbeit}.md` mit R1 wird vom Trainer lokal bereitgestellt; es ist noch keine veröffentlichte Website bestätigt. Alte AE-EDB-Werte nicht übernehmen. Tatsächlicher Kursablageort und aktive API stehen im gemeinsamen Kursstand.
 
-Diese Dokumentation wird automatisch auf GitHub Pages gebaut. Bei
-jedem Push auf `master` läuft der Workflow `.github/workflows/deploy.yml`.
+Private `Backend/.env`-Vorlage und lokale Logins **vor jedem Compose-Aufruf** voraussetzen; Werte niemals in Doku/Nachweise/Git übernehmen. [Setup](docs/start/setup.md) beschreibt Ausschluss, Containerhostnamen und den geprüften Compose-Einstieg. Ergebnisablage liegt separat vom technischen Checkout.
 
-Lokale Vorschau:
+## Dokumentation lokal bauen
+
+Mit vorhandener Python-Umgebung oder einmalig gemäss bestehender Requirements:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 mkdocs serve
-# → http://localhost:8000
 ```
 
-## Mitwirken
+Vorschau: `http://localhost:8000`. Strenge Prüfung:
 
-Issues und Pull-Requests willkommen. Für inhaltliche Änderungen
-an Aufgaben und Theorie siehe die jeweilige Seite im `docs/`-Baum.
+```bash
+mkdocs build --strict
+```
 
-!!! info "Trainer-Material lokal"
-    Trainer-Material (Hinweise, Lösungen, Tagesplanung) ist **nicht
-    im GitHub-Repo**, sondern lokal in
-    `Test-Frontend/pe-loesungen/` (nur Trainer-Zugriff).
+Das bestehende GitHub-Pages-Deployment ist in `.github/workflows/deploy.yml` definiert. Ein grüner Dokumentationsbuild ist **kein** Nachweis einer Hardware-/Stack-/Browser-Generalprobe. Offene reale Parameter/Prüfschritte stehen in der Trainer-Vorbereitung. Keine Änderungen an AE, EDB oder SuvaSense für dieses Runbook erforderlich.

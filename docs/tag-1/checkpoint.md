@@ -1,79 +1,22 @@
 # Checkpoint Tag 1
 
-## :material-target: Ziel
+## Zeigen und erklären – 15:30–16:00
 
-Kurzer Tagesabschluss: **was läuft, was nicht, was steht morgen an**.
+Öffne dein Umgebungsblatt. Jede Person zeigt selbst kurz:
 
-Dauer: **15–30 Min**. Reihenfolge: zuerst alleine durchgehen,
-dann im Team, dann offene Fragen an den Trainer.
+1. Anmeldung am bestätigten SSH-Ziel und `whoami` als Standardbenutzer.
+2. `ip -br address` auf der VM: Welche Adresse benötigt später ein anderer Laptop? Was wäre dessen `localhost`?
+3. `sudo docker ps` und Compose-Version: Was ist bereits vorbereitet, was hast du selbst eingerichtet?
+4. Ein Ergebnis mit eigenem Schritt, Ausgabe und Erklärung. Benenne Host, VM und Container.
 
-## :material-clipboard-check-outline: Selbst-Check
+## Selbstcheck / DoD
 
-Geh diese Liste durch und kreuze ehrlich an:
+- [ ] Zugang, sudo, tatsächliche Netzangaben, Softwarestand und Ressourcen erfasst.
+- [ ] Git/Docker/Compose geprüft; keine Root-SSH-Freigabe oder ungeprüfte Netzänderung.
+- [ ] Sensor ist vorbereitet; Flashen/Defekt bei Trainer, bestehende Seriennummer bleibt erhalten.
+- [ ] Ergebnisdateien lokal und gesichert geöffnet; keine Geheimnisse enthalten.
+- [ ] Wiederherstellungsweg korrekt benannt; fehlender Snapshot ist als offen statt als vorhanden markiert.
 
-### Theorie
+Bei vielen Personen staffelt der Trainer Kurzprüfungen bereits in die Reserve. Nicht nur eine Person präsentiert das Gruppenergebnis. Blocker erhalten letzte erfolgreiche Stufe, zuständige Betreuung und nächste Handlung; am nächsten Morgen innerhalb der Kurszeit fortsetzen.
 
-- [ ] Ich kann erklären, **warum** der ESP32 nur 3.3 V Logik-Pegel
-      hat (und nicht 5 V wie Arduino)
-- [ ] Ich weiss, **welche** drei Sensoren am SuvaSense-Board
-      hängen und **welche I2C-Adresse** jeder hat
-- [ ] Ich weiss, **warum** wir im Bootcamp **Debian direkt** nutzen
-      (kein Virtualisierungs-Layer dazwischen)
-- [ ] Ich weiss, **warum** Snapshots wichtig sind (falls VM)
-
-### Hands-on
-
-- [ ] Ich kann mit der Debian-Box arbeiten (direkt oder per SSH)
-- [ ] `docker --version` und `docker compose version` laufen
-- [ ] `docker ps` läuft **ohne permission denied**
-- [ ] Meine Debian-Box hat eine **statische IP** (nicht 169.254.x.x)
-- [ ] (Falls VM) Es gibt einen **Snapshot "fresh-install"**
-
-### Git
-
-- [ ] Ich weiss, was ein Feature-Branch ist
-- [ ] Ich weiss, was `--no-ff` beim Merge macht
-
-## :material-account-group: Team-Check (5 Min pro Person)
-
-Im Kreis:
-
-1. **Was lief heute gut bei dir?**
-2. **Was war die grösste Hürde?**
-3. **Was hast du nicht verstanden, das wir noch klären sollten?**
-
-Reihum, jede Person 1 Min. Trainer notiert offene Fragen.
-
-## :material-help: Offene Fragen sammeln
-
-Schreibt alle offenen Fragen auf das Whiteboard oder in den
-Chat. Trainer geht sie durch und entscheidet, was:
-
-- **direkt geklärt** werden kann (5 Min jetzt)
-- **in einer 1:1-Session** am nächsten Tag behandelt wird
-- **für später dokumentiert** wird (z. B. in einer Theorie-Seite)
-
-## :material-account-multiple: Ausblick auf Tag 2
-
-**Morgen (Tag 2, 07.08.):**
-
-| Zeit | Was |
-|---|---|
-| 08:15–09:00 | Input: Sensoren und Messwerte (BME680, MPU6050, VEML7700) |
-| 09:00–10:00 | Hands-on: Netzwerk vorbereiten |
-| 10:15–12:00 | Input + Hands-on: Stabiles Netzwerk sicherstellen |
-| 13:00–15:00 | **Schnittstellen mit AE klären** (Joint-Session) |
-| 15:15–16:00 | Tagesabschluss |
-
-**Vorbereitung für morgen:**
-
-- Schon mal die Doku-Seite [Sensoren (Theorie, kommt Tag 2)](../tag-2/theorie-sensoren.md) überfliegen
-- Falls du Fragen zum WLAN-Setup im Schulungsraum hast: Trainer
-  morgen früh fragen
-- **Seriennummer für deinen Sensor überlegen** – der Trainer
-  verteilt sie morgen, aber du kannst dir schon einen Vorschlag
-  überlegen (z. B. `SN12345`, `SN42`)
-
-## :material-coffee: Pause
-
-Wenn alles passt: Tschüss und bis morgen.
+**Nächster Schritt:** [Tag 2](../tag-2/index.md): gültige private Konfiguration, derselbe Compose-Broker und erste Nachricht. Keine Abendvorbereitung nötig.

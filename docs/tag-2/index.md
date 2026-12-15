@@ -1,82 +1,47 @@
-# Tag 2 – 07. August
+# Tag 2 – Broker und Nachricht nachweisen
 
-## :material-target: Tagesziel
+## Tagesziel und Voraussetzungen
 
-Am Ende des Tages ist der **MQTT-Broker live** im Schulungs-LAN
-erreichbar, und der **Datenvertrag zwischen PE-Plattform und
-AE-Web-App** ist gemeinsam fixiert. Die Sensoren publishen
-reale Messwerte, die AE-Apps morgen darauf zugreifen.
+Du betreibst **Mosquitto aus dem vorhandenen Compose** auf deiner Debian-VM und zeigst zwei zeitlich getrennte Sensor-/Simulationsnachrichten. Du erklärst Topic, Seriennummer, Temperatur/Feuchte und Quelle. **U2 ist ein MQTT-Nachweis, noch kein API-Nachweis.**
 
-## :material-clock-outline: Ablauf
+Benötigt: Tag-1-Zugang und Werkzeuge, freigegebener Checkout, **gültige private `Backend/.env` vor jedem Compose-Aufruf**, bestätigter Netzweg/Portfreigabe, vorbereiteter Sensor oder zugewiesene Simulator-Kennung. Fehlt die private Vorlage, gezielt beim PE-Trainer anfordern; keine leere Datei als Lösung.
 
-| Zeit | Phase | Inhalt |
-|------|-------|--------|
-| 08:00–08:15 | :material-weather-sunny: Daily | Stand-up im Team |
-| 08:15–09:00 | :material-book-open-outline: Input: Sensoren | BME680, MPU6050, VEML7700 – I2C, Adressen, Verkabelung |
-| 09:00–10:00 | :material-hammer-wrench: Hands-on: Netzwerk | WLAN-Stabilität, RSSI prüfen |
-| 10:00–10:15 | :material-coffee: Pause | |
-| 10:15–10:30 | :material-book-open-outline: Input: MQTT | Was ist MQTT, Topics, QoS, Werkzeuge |
-| 10:30–10:45 | :material-book-open-outline: Input: Netzwerk | IP-Adressen, Subnet, DHCP im Schulungsraum |
-| 10:45–12:00 | :material-hammer-wrench: Hands-on: Broker | Mosquitto installieren, konfigurieren, starten |
-| 12:00–13:00 | :material-food: Mittag | |
-| **13:00–15:00** | **:material-handshake: Schnittstellen klären** | **Joint-Session mit AE-Teams: Topic-Format, Payload, REST-API, Auth** |
-| 15:15–16:00 | :material-clipboard-check-outline: Checkpoint | Tagesabschluss, was läuft, was nicht |
+## Ablauf – 390 Arbeitsminuten
 
-!!! warning "Wichtig: Joint-Session mit AE um 13:00"
-    Von 13:00–15:00 ist eine **gemeinsame Session** mit den
-    AE-Teams. Der **Datenvertrag** (Topic, Payload, REST-URL,
-    Auth) wird hier **empirisch validiert** – eine reale
-    Message fliegt durch den Stack.
+| Zeit | Min. Arbeit | Auftrag und Ergebnis |
+|---|---:|---|
+| 08:00–08:15 | 15 | Stand, offene Voraussetzungen, Rollen verteilen |
+| 08:15–09:00 | 45 | [Sensor-/Netzinput](theorie-sensoren.md), [Netzwerk](theorie-netzwerk.md); VM-/Sensorweg im Umgebungsblatt |
+| 09:00–09:45 | 45 | [Netzwerk-Praxis Schritte 1–2](hands-on-netzwerk.md): Adresse und seriellen Zugang prüfen; private Vorlage/Schutz vorbereiten |
+| 09:45–10:00 | – | Pause |
+| 10:00–10:30 | 30 | [MQTT-Input](theorie-mqtt.md): Pub/Sub, Topics, QoS und Retain erklären |
+| 10:30–12:00 | 90 | [Broker-Praxis](hands-on-broker.md): Konfliktcheck, Containerstart und eigenes Publish/Subscribe |
+| 12:00–13:00 | – | Mittag |
+| 13:00–14:15 | 75 | [Sensorverbindung](hands-on-netzwerk.md#3-sensorverbindung-unter-anleitung-prufen-und-anpassen), zwei Nachrichten beobachten; bei Hardwareblocker bezeichnete Simulation |
+| 14:15–14:30 | – | Pause |
+| 14:30–15:15 | 45 | Reserve/Coaching, Rollenwechsel, zweite Netzgegenprobe |
+| 15:15–15:40 | 25 | [U2 vorbereiten/übergeben](schnittstellen.md), Quelle/Felder mit EDB bzw. AE-Trainer verständlich machen |
+| 15:40–16:00 | 20 | [Checkpoint](checkpoint.md), sichern und nächste Schritte |
 
-    **Vorbereitung:** bis 13:00 sollte der Broker laufen
-    und mindestens ein Sensor publishen, damit die AE-Apps
-    etwas zum Anzeigen haben.
+## Arbeitsschritte / erwartete Ausgaben
 
-## :material-school: Was lernst du heute?
+1. Netzwerk und seriellen Zugang prüfen; Sensor noch nicht als «sendet» ausgeben, bevor Broker läuft.
+2. Private Konfiguration prüfen und `dc` nach [Setup](../start/setup.md) definieren. Mit dem vorhandenen Broker-Hands-on nur Mosquitto starten. Erwartet: ein laufender Broker-Service, kein nativer zweiter Broker.
+3. Jede Person publiziert und empfängt selbst eine Testnachricht. Erwartet: im Subscriber genaues Topic und Text.
+4. Vorbereiteten Sensor unter Anleitung verbinden oder Simulator nutzen. Erwartet: mindestens zwei empfangene vollständige BME680-Nachrichten mit Zeitabstand.
+5. U2 aus [Verbindungsvorlage](../vorlagen.md#verbindungspaket-und-ubergabe) liefern; API-Felder bleiben «noch nicht geprüft».
 
-- Welche drei Sensoren am SuvaSense-Board hängen und wie sie
-  technisch funktionieren (I2C, Adressen, Genauigkeit)
-- Was MQTT ist und warum wir es statt HTTP nutzen
-- Wie das Schulungs-LAN aufgebaut ist (IP-Adressen, DHCP,
-  WLAN-Reichweite)
-- Wie du einen Mosquitto-Broker auf einer Linux-VM installierst
-  und konfigurierst
-- Wie du mit `mosquitto_pub` und `mosquitto_sub` testest
+## Selbstcheck / Definition of Done
 
-## :material-hammer-wrench: Was baust du heute?
+- [ ] Broker läuft als **Container desselben Compose**, Toolclients sind bedienbar.
+- [ ] Private Vorlage fachlich geprüft und gegen versehentliche Git-Aufnahme geschützt.
+- [ ] Publish/Subscribe selbst ausgeführt, Laptop-/VM-/Containeradressen auseinandergehalten.
+- [ ] Zwei Nachrichten mit Quelle/Zeit/Topic nachgewiesen; keine echten Seriennummern durch Testwerte vermischt.
+- [ ] MQTT-QoS 0 der Firmware vs. Backend-Abonnement QoS 1 erklärt, kein Nachtransport versprochen.
+- [ ] U2 an EDB und AE-Trainer übergeben bzw. konkreter Ersatz/Empfang dokumentiert.
 
-- Theorie: keine praktische Arbeit
-- Hands-on: WLAN-Stabilität herstellen, Broker aufsetzen,
-  Sensor-Messages beobachten
-- Joint-Session: Datenvertrag mit AE fixieren
+## Blockadehilfe, Nachweis und Weiter
 
-## :material-check-all: Definition of Done
+Bei «connection refused» zuerst Dienst/Port/Adresse prüfen, bei Sensorfehler erst Toolclient gegen denselben Broker testen. Keine Neustartserie, keine Firewallabschaltung. Hilfe steht in [Broker](hands-on-broker.md#hilfe-nach-letzter-erfolgreicher-stufe) und [Netzwerk](hands-on-netzwerk.md#5-diagnose-und-selbstcheck).
 
-- [ ] Theorie: Sensoren verstanden (welche 3, I2C-Adressen,
-      was misst jeder)
-- [ ] Theorie: MQTT verstanden (was ist Publish/Subscribe,
-      was sind Topics, was bedeutet QoS)
-- [ ] ESP32 ist im WLAN mit stabiler Verbindung
-      (RSSI > -70 dBm, reconnect-count < 5 in den letzten
-      10 Min)
-- [ ] Mosquitto läuft auf der Debian-Box, Service `enabled`
-- [ ] `mosquitto_sub` zeigt Messages von mindestens einem
-      Sensor
-- [ ] Datenvertrag mit AE-Teams ist **schriftlich** fixiert
-      (Foto vom Whiteboard oder Markdown im Trainer-Ordner)
-
-## :material-arrow-right: Weiter
-
-- [Theorie: Sensoren](theorie-sensoren.md) – BME680, MPU6050, VEML7700
-- [Theorie: MQTT](theorie-mqtt.md) – Protokoll, Topics, QoS
-- [Theorie: Netzwerk](theorie-netzwerk.md) – IP, Subnet, DHCP
-- [Hands-on: Netzwerk vorbereiten](hands-on-netzwerk.md) – WLAN-Stabilität
-- [Hands-on: Broker aufsetzen](hands-on-broker.md) – Mosquitto
-- [Schnittstellen klären](schnittstellen.md) – Joint-Session mit AE
-- [Checkpoint Tag 2](checkpoint.md) – Tagesabschluss
-
-## Voraussetzungen
-
-- Debian-Box läuft (vom Trainer bereitgestellt)
-- ESP32-Board vom Trainer mit Seriennummer versehen
-- Theorie vor dem Hands-on gelesen (didaktisch wichtig)
+Nachweis: `arbeitsnachweis.md`, `verbindung.md` U2 und bereinigter Nachrichtenauszug. U1-Regeln kommen von EDB **vor AE-Tag-2-Statuslogik**, nicht von PE neu erfunden. Nächster Schritt: [Tag 3](../tag-3/index.md), denselben Stack ergänzen. Keine Abendarbeit.

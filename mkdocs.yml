@@ -81,32 +81,36 @@ plugins:
       lang: de
 
 nav:
+  - "Überblick": index.md
   - Start:
       - start/index.md
       - "Willkommen": start/willkommen.md
       - "Arbeitsweise": start/arbeitsweise.md
       - "Setup & Tools": start/setup.md
       - "Git Basics": start/git-basics.md
+      - "Trainer-Vorbereitung": start/vorbereitung.md
   - Projekt:
       - projekt/ueberblick.md
       - "Architektur": projekt/architektur.md
       - "Sensoren": projekt/sensoren.md
       - "MQTT-Ingest-Vertrag": projekt/mqtt-vertrag.md
-  - "Tag 1 – 06.08":
+  - "Zusammenarbeit": zusammenarbeit.md
+  - "Ergebnisvorlagen": vorlagen.md
+  - "Tag 1 – Debian-VM":
       - tag-1/index.md
       - "Theorie: ESP32": tag-1/theorie-esp32.md
       - "Hands-on: Debian vorbereiten": tag-1/hands-on-debian.md
       - "Checkpoint": tag-1/checkpoint.md
-  - "Tag 2 – 07.08":
+  - "Tag 2 – MQTT":
       - tag-2/index.md
       - "Theorie: Sensoren": tag-2/theorie-sensoren.md
       - "Theorie: MQTT": tag-2/theorie-mqtt.md
       - "Theorie: Netzwerk": tag-2/theorie-netzwerk.md
       - "Hands-on: Netzwerk vorbereiten": tag-2/hands-on-netzwerk.md
       - "Hands-on: Broker aufsetzen": tag-2/hands-on-broker.md
-      - "Schnittstellen klären": tag-2/schnittstellen.md
+      - "U2: Nachricht übergeben": tag-2/schnittstellen.md
       - "Checkpoint": tag-2/checkpoint.md
-  - "Tag 3 – 10.08":
+  - "Tag 3 – Stack und API":
       - tag-3/index.md
       - "Theorie: Docker": tag-3/theorie-docker.md
       - "Theorie: PostgreSQL": tag-3/theorie-postgres.md
@@ -114,13 +118,15 @@ nav:
       - "Hands-on: Docker-Stack starten": tag-3/hands-on-docker-stack.md
       - "Hands-on: Integration": tag-3/hands-on-integration.md
       - "Checkpoint": tag-3/checkpoint.md
-  - "Tag 4 – 11.08":
+  - "Tag 4 – Betrieb und Demo-Vorbereitung":
       - tag-4/index.md
-      - "Theorie: Stresstest": tag-4/theorie-stresstest.md
-      - "Hands-on: Stresstest": tag-4/hands-on-stresstest.md
+      - "Theorie: Betriebsprüfung": tag-4/theorie-stresstest.md
+      - "Hands-on: Betrieb und Wiederanlauf": tag-4/hands-on-stresstest.md
       - "Hands-on: Demo-Skript": tag-4/hands-on-demo-skript.md
-      - "Gemeinsame Demo-Show": tag-4/gemeinsame-demo.md
+      - "Freiwillige Zusammenarbeit": tag-4/gemeinsame-demo.md
       - "Checkpoint": tag-4/checkpoint.md
-  - "Tag 5 – 12.08":
+  - "Tag 5 – Demo und Abschluss":
       - tag-5/index.md
       - "Präsentation der Plattform": tag-5/praesentation.md
+  - "Architekturentscheidung": adr/0001-lernplattform.md
+  - "Changelog": changelog.md

@@ -1,82 +1,50 @@
-# Tag 4 – 11. August
+# Tag 4 – Betrieb prüfen und Demo vorbereiten
 
-## :material-target: Tagesziel
+## Tagesziel und Voraussetzungen
 
-Am Ende des Tages:
+Du protokollierst begrenzte Aussagen zum Betrieb: kontinuierliche Nachrichten, DB-Zunahme je Sensortyp, bestehende Daten und neue Werte nach Unterbruch. Du lieferst **U5** an PE-Trainer/EDB und **U6 bis Ende Tag 4** an die Moderation. Es gibt heute **kein gemeinsames Pflicht-Demoevent** und keine Abendarbeit.
 
-- [ ] Die Plattform läuft seit mindestens **30 Minuten stabil**
-      mit **3+ Sensoren parallel**
-- [ ] Du hast ein **fertiges Demo-Skript** und eine
-      **Probe-Demo** durchgeführt
-- [ ] Die **gemeinsame Demo-Show um 16:30** lief erfolgreich
-- [ ] Die AE-Apps haben **live** Daten von deinem Backend
-      angezeigt
+Benötigt: eigene freigegebene Umgebung mit Tag-3-Nachweis oder klar benannten offenen Stufen, angekündigtes Testfenster, getrennte Referenz, zugewiesene Sensor-/Simulatorserials, lokale Ergebnisablage und Betreuung. Drei echte Sensoren sind keine Voraussetzung: verfügbare Hardware durch bezeichnete laufende Simulatoren ergänzen.
 
-## :material-clock-outline: Ablauf
+## Ablauf – 390 Arbeitsminuten
 
-| Zeit | Phase | Inhalt |
-|------|-------|--------|
-| 08:00–08:15 | :material-weather-sunny: Daily | Stand-up im Team |
-| 08:15–10:00 | :material-hammer-wrench: Infra-Stresstest | Mehrere Sensoren parallel, 90 Min |
-| 10:00–12:00 | :material-hammer-wrench: Stresstest (Fortsetzung) | Lange Laufzeit, Verbindungsabbrüche |
-| 12:00–13:00 | :material-food: Mittag | |
-| 13:00–14:30 | :material-hammer-wrench: Stresstest / Puffer | Debuggen, snapshot machen |
-| 14:30–15:00 | :material-hammer-wrench: Demo-Vorbereitung | Demo-Skript schreiben, Probe-Demo |
-| 15:15–16:00 | :material-clipboard-check-outline: Tagesabschluss | Was läuft, was nicht, letzte Handgriffe |
-| **16:30–17:30** | **:material-account-group: Gemeinsame Demo-Show** | **Alle Teams (PE + AE) präsentieren live** |
+| Zeit | Min. Arbeit | Auftrag und Ergebnis |
+|---|---:|---|
+| 08:00–08:15 | 15 | Offene Schritte priorisieren, Testfenster/Freigabe und Rollen klären |
+| 08:15–09:15 | 60 | Offene Kernschritte Tag 3 abschliessen bzw. eng begrenzt diagnostizieren |
+| 09:15–09:45 | 30 | [Betriebsinput](theorie-stresstest.md): Soll, Messung und Grenzen verstehen |
+| 09:45–10:00 | – | Pause |
+| 10:00–11:30 | 90 | [Betriebstests 1–5](hands-on-stresstest.md): kontinuierlicher Lauf inkl. 30 Min. Beobachtung, kontrollierter Wiederanlauf |
+| 11:30–12:00 | 30 | Nachweise vergleichen, Lücken/U5 dokumentieren, Rollenwechsel |
+| 12:00–13:00 | – | Mittag |
+| 13:00–14:00 | 60 | [Backup/getrennter Restore](hands-on-stresstest.md#6-backup-und-getrennter-restore), Betriebsweg gegenprüfen; U4-Rückfragen falls verfügbar |
+| 14:00–14:15 | 15 | U5 an PE-Trainer und EDB verständlich übergeben |
+| 14:15–14:30 | – | Pause |
+| 14:30–15:15 | 45 | [Demo-Skript/Probe](hands-on-demo-skript.md), eigene Beiträge und Rückfall U6 |
+| 15:15–15:40 | 25 | Reserve/Coaching, Material vom Präsentationsgerät öffnen, U6-Empfang |
+| 15:40–16:00 | 20 | [Checkpoint](checkpoint.md), sichern, Stand für Tag 5 festhalten |
 
-!!! warning "Höhepunkt des Tages: 16:30 Demo-Show"
-    Die **gemeinsame Demo-Show** ist der Höhepunkt der Woche.
-    Hier sieht das Publikum (alle Teilnehmer, Trainer, ggf.
-    Gäste) das **komplette Endprodukt** in Aktion: Sensoren
-    senden live, Backend persistiert, AE-Apps zeigen die Daten.
+## Arbeitsschritte / erwartete Ausgaben
 
-    **Vorbereitung ist alles.** Der Vormittag ist Stresstest
-    (Plattform muss stehen), der frühe Nachmittag ist Demo-
-    Vorbereitung, die Show ist um 16:30.
+1. Im [Testprotokoll](../vorlagen.md#betriebs-und-testprotokoll) Soll und Ausgangszustand erfassen. Eigene Umgebung bestätigen; keine Referenz-/Hoststörung.
+2. Laufende echte/simulierte Quellen beobachten. Erwartet: wiederholte Nachrichten und Zunahme von **BME680-Zeilen je Testserial**, keine Gleichsetzung aller DB-Zeilen mit Publishes.
+3. Unterbruch ankündigen und nur eigenen Sensor bzw. Backend testen. Erwartet: alte DB-Werte weiter lesbar und nach Wiederanlauf **neue** Werte; mögliche Lücken dokumentiert.
+4. Dump geschützt sichern und in getrenntem DB-Ziel prüfen. Erwartet: lesbare Sicherung und konkret protokollierte Restorewerte oder offen benannter fehlender Restore.
+5. U5 erklären; Demo-Aussagen nur aus tatsächlichen Nachweisen ableiten, U6 öffnen/proben/übergeben.
 
-## :material-school: Was lernst du heute?
+## Selbstcheck / Definition of Done
 
-- Wie du eine Plattform **mit mehreren Sensoren gleichzeitig**
-  betreibst
-- Wie du **Metriken** sammelst und interpretierst (RAM, CPU,
-  DB-Counts)
-- Wie du **Verbindungsabbrüche** und **Restarts** sauber
-  überstehst
-- Wie du eine **Live-Demo** vorbereitest und präsentierst
-- Wie du in der Demo auf **Probleme** reagierst (Backup-Plan)
+- [ ] Eigene Ausführung und Gegenprüfung jeder Person sichtbar, Testfenster bestätigt.
+- [ ] Mindestens 30 Minuten kontinuierlicher Lauf mit tatsächlichen Quellen, Intervall und Ressourcenverlauf protokolliert oder Abweichung/Blockade konkret dokumentiert.
+- [ ] Nachrichtenzahl und DB-Zeilen nach Typ getrennt, Vorher/Unterbruch/Nachher nachgewiesen.
+- [ ] Kein pauschales Memory-Leak-/Latencyurteil, keine Nachliefergarantie, keine Routinedatenlöschung.
+- [ ] Backupumfang und Restoreergebnis ehrlich dokumentiert; U5 an PE-Trainer/EDB.
+- [ ] Jede Person hat eigenen Demo-Anteil; U6 Ende Tag 4 bei Moderation, Ersatzmaterial lokal erreichbar.
 
-## :material-hammer-wrench: Was baust du heute?
+## Hilfe, Nachweis und Weiter
 
-- Stresstest-Protokoll (Metriken dokumentiert)
-- Demo-Skript (Stichwortkarten)
-- Backup-Video (für Notfall)
-- (Optional) Snapshot der VM, `pg_dump` der DB
+Bei fehlender Voraussetzung mit Betreuung Umfang begrenzen und offene Stufe kennzeichnen. Ressourcenanstieg zuerst beobachten und Last/Logs vergleichen, nicht sofort als Leak etikettieren. Bei unsicherem Störtest **nicht ausführen**, Freigabe klären. [Diagnosetabelle](hands-on-stresstest.md#7-auswerten-und-u5-ubergeben) nutzen.
 
-## :material-check-all: Definition of Done
+Nachweis: `betrieb.md`, `demo.md`, bereinigte Messauszüge; private Dumps nicht in die teilbare Ablage. AE-Tests sind heute [freiwillige Angebote](gemeinsame-demo.md), EDB bleibt in der fachlichen Prüfrolle, kein technischer Ersatzsupport.
 
-- [ ] Theorie: Stresstest verstanden (warum, was, wie
-      beobachten)
-- [ ] Stresstest mit 3+ Sensoren für 30+ Min stabil
-- [ ] Backend-RAM < 200 MB nach 30 Min
-- [ ] DB-Counts entsprechen der Erwartung
-- [ ] Backend-Restart überlebt ohne Datenverlust
-- [ ] Demo-Skript geschrieben
-- [ ] Probe-Demo durchgeführt (ohne Crash)
-- [ ] Backup-Video aufgenommen
-- [ ] Snapshot der VM existiert
-- [ ] **Demo-Show um 16:30 lief erfolgreich**
-
-## :material-arrow-right: Weiter
-
-- [Theorie: Stresstest](theorie-stresstest.md) – was testen wir
-- [Hands-on: Stresstest](hands-on-stresstest.md) – 9-Schritt-Prozedur
-- [Hands-on: Demo-Skript](hands-on-demo-skript.md) – was zeigen wir
-- [Gemeinsame Demo-Show](gemeinsame-demo.md) – der 16:30-Auftritt
-- [Checkpoint Tag 4](checkpoint.md) – Tagesabschluss
-
-## Voraussetzungen
-
-- Docker-Stack läuft stabil (von Tag 3)
-- Mindestens 3 ESPs verfügbar
-- Theorie gelesen
+**Weiter:** [Tag 5 – Demo und Abschluss](../tag-5/index.md).
